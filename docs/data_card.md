@@ -74,3 +74,7 @@ humaines, logistique. Langue : français.
   désaccord extrême (0 contre 2). Les écarts portent sur la frontière
   « partiel / pertinent », car la règle ignore la couverture des compétences.
   Chiffre à confirmer avec un deuxième annotateur.
+- Accord entre deux annotateurs (malak et imane) sur 100 paires : 77 % (kappa 0,64 ; kappa  pondéré 0,78),
+  sans désaccord extrême (0 contre 2). Les désaccords portent sur la frontière
+  « partiel / pertinent » : le premier annotateur a donné 24 labels « pertinent »,
+  le second 9, surtout à cause de l'interprétation de l'expérience insuffisante.
