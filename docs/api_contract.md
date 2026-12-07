@@ -1,0 +1,81 @@
+# Contrat de l'API v1
+
+L'API expose le vrai `Recommender` du projet. Le score renvoyé est un indice de
+correspondance explicable entre 0 et 1, pas une probabilité d'embauche.
+
+## Configuration et démarrage
+
+Le moteur est construit une seule fois pendant le démarrage FastAPI. La variable
+`EMATCHING_MODEL` choisit le modèle ; sa valeur par défaut, `none`, active le mode
+local léger sans embeddings.
+
+```bash
+EMATCHING_MODEL=none uvicorn ematching.api.app:app
+```
+
+## `GET /health`
+
+Vérifie que le processus HTTP répond, indépendamment du moteur.
+
+```json
+{"status": "ok"}
+```
+
+## `GET /ready`
+
+Retourne `200` et `{"status": "ready"}` lorsque le moteur est chargé. Retourne
+`503` avec un message explicite lorsqu'il est indisponible.
+
+## `GET /api/v1/models/info`
+
+Indique la version du moteur, la configuration du modèle, l'activation des
+embeddings et la disponibilité du moteur.
+
+## `POST /api/v1/matching/predict`
+
+Exemple de requête :
+
+```json
+{
+  "profile": {
+    "profile_id": "P-DEMO",
+    "skills": ["techniques comptables", "principes budgétaires"],
+    "years_experience": 5,
+    "education_level": "Bac+5",
+    "city": "Fès",
+    "languages": ["Français", "Arabe"]
+  },
+  "limit": 5
+}
+```
+
+`limit` doit être compris entre 1 et 50 et l'expérience ne peut pas être
+négative. Les champs inconnus sont refusés. Une liste de compétences vide est
+acceptée et produit un avertissement.
+
+Exemple de réponse :
+
+```json
+{
+  "engine_version": "rule-semantic-v1",
+  "profile_id": "P-DEMO",
+  "recommendations": [
+    {
+      "rank": 1,
+      "offer_id": "O0001",
+      "title": "développeur de base de données",
+      "city": "Fès",
+      "contract_type": "CDI",
+      "score": 0.82,
+      "parts": {"skills": 1.0, "experience": 0.8},
+      "common_skills": ["techniques comptables"],
+      "missing_skills": ["clôture comptable"]
+    }
+  ],
+  "warnings": []
+}
+```
+
+Les erreurs de validation retournent `422`. Un moteur indisponible retourne
+`503`. Une erreur pendant le calcul retourne `500` sans exposer ses détails
+internes. Les tests injectent un faux moteur et ne chargent ni Qwen ni PyTorch.

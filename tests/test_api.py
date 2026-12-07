@@ -1,0 +1,241 @@
+import asyncio
+
+import httpx
+
+from ematching.api.app import create_app
+from ematching.matching.base import MatchResult
+from ematching.prediction import Recommendation
+
+VALID_PAYLOAD = {
+    "profile": {
+        "profile_id": "P-DEMO",
+        "skills": ["techniques comptables", "principes budgétaires"],
+        "years_experience": 5,
+        "education_level": "Bac+5",
+        "city": "Fès",
+        "languages": ["Français", "Arabe"],
+    },
+    "limit": 2,
+}
+
+
+class FakeRecommender:
+    def __init__(self):
+        self.calls = []
+
+    def recommend_profile(self, profile, k=5):
+        self.calls.append((profile, k))
+        results = [
+            MatchResult(
+                offer_id="O0001",
+                score=0.82,
+                parts={"skills": 1.0, "experience": 0.8},
+                common_skills=["techniques comptables"],
+                missing_skills=["clôture comptable"],
+            ),
+            MatchResult(
+                offer_id="O0002",
+                score=0.61,
+                parts={"skills": 0.5, "experience": 0.8},
+                common_skills=["principes budgétaires"],
+                missing_skills=[],
+            ),
+        ][:k]
+        offers = [
+            {
+                "offer_id": result.offer_id,
+                "title": f"Offre {result.offer_id}",
+                "city": "Fès",
+                "contract_type": "CDI",
+            }
+            for result in results
+        ]
+        warnings = (
+            []
+            if profile["skills"]
+            else ["Aucune compétence reconnue : compléter la liste."]
+        )
+        return Recommendation(
+            profile=profile, results=results, offers=offers, warnings=warnings
+        )
+
+
+def request(app, method, path, json=None):
+    """Exécute une requête ASGI avec son cycle de vie, sans serveur ni modèle."""
+
+    async def send():
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(
+                transport=transport, base_url="http://test"
+            ) as client:
+                return await client.request(method, path, json=json)
+
+    return asyncio.run(send())
+
+
+def test_health_returns_200():
+    response = request(create_app(lambda: FakeRecommender()), "GET", "/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_ready_returns_200_when_engine_is_available():
+    response = request(create_app(lambda: FakeRecommender()), "GET", "/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+
+
+def test_ready_returns_503_when_engine_is_unavailable():
+    def unavailable():
+        raise RuntimeError("chargement impossible")
+
+    response = request(create_app(unavailable), "GET", "/ready")
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Le moteur de recommandation est indisponible."
+    }
+
+
+def test_valid_request_returns_ordered_explained_recommendations():
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict",
+        json=VALID_PAYLOAD,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["engine_version"] == "rule-semantic-v1"
+    assert body["profile_id"] == "P-DEMO"
+    assert [item["rank"] for item in body["recommendations"]] == [1, 2]
+    assert [item["score"] for item in body["recommendations"]] == [0.82, 0.61]
+    assert all(0 <= item["score"] <= 1 for item in body["recommendations"])
+    assert all("common_skills" in item for item in body["recommendations"])
+    assert all("missing_skills" in item for item in body["recommendations"])
+
+
+def test_limit_zero_returns_422():
+    payload = {**VALID_PAYLOAD, "limit": 0}
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+
+def test_negative_experience_returns_422():
+    profile = {**VALID_PAYLOAD["profile"], "years_experience": -1}
+    payload = {**VALID_PAYLOAD, "profile": profile}
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+
+def test_unknown_fields_are_rejected():
+    profile = {**VALID_PAYLOAD["profile"], "age": 35}
+    payload = {**VALID_PAYLOAD, "profile": profile, "debug": True}
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+
+def test_profile_without_skills_returns_warning():
+    profile = {**VALID_PAYLOAD["profile"], "skills": []}
+    payload = {**VALID_PAYLOAD, "profile": profile}
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict",
+        json=payload,
+    )
+    assert response.status_code == 200
+    assert response.json()["warnings"] == [
+        "Aucune compétence reconnue : compléter la liste."
+    ]
+
+
+def test_predict_returns_503_when_engine_is_unavailable():
+    def unavailable():
+        raise RuntimeError("chargement impossible")
+
+    response = request(
+        create_app(unavailable),
+        "POST",
+        "/api/v1/matching/predict",
+        json=VALID_PAYLOAD,
+    )
+    assert response.status_code == 503
+
+
+def test_engine_failure_returns_understandable_500():
+    class FailingRecommender:
+        def recommend_profile(self, profile, k=5):
+            raise ValueError("détail interne")
+
+    response = request(
+        create_app(lambda: FailingRecommender()),
+        "POST",
+        "/api/v1/matching/predict",
+        json=VALID_PAYLOAD,
+    )
+    assert response.status_code == 500
+    assert response.json() == {
+        "detail": "Le moteur n'a pas pu calculer les recommandations."
+    }
+
+
+def test_injected_engine_is_loaded_once_and_called_with_adapted_profile():
+    fake = FakeRecommender()
+    factory_calls = []
+
+    def factory():
+        factory_calls.append(True)
+        return fake
+
+    response = request(
+        create_app(factory),
+        "POST",
+        "/api/v1/matching/predict",
+        json=VALID_PAYLOAD,
+    )
+    assert response.status_code == 200
+    assert len(factory_calls) == 1
+    assert fake.calls == [
+        (
+            {
+                "profile_id": "P-DEMO",
+                "skills": "techniques comptables|principes budgétaires",
+                "years_experience": 5.0,
+                "education_level": "Bac+5",
+                "city": "Fès",
+                "languages": "Français|Arabe",
+            },
+            2,
+        )
+    ]
+
+
+def test_model_info_describes_lightweight_mode():
+    response = request(
+        create_app(lambda: FakeRecommender(), model="none"),
+        "GET",
+        "/api/v1/models/info",
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "engine_version": "rule-semantic-v1",
+        "model": "none",
+        "embeddings_enabled": False,
+        "available": True,
+    }
