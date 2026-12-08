@@ -6,7 +6,7 @@ import pytest
 
 from ematching.data import PROCESSED_DIR, PROJECT_ROOT
 from ematching.matching.semantic import CONFIG
-from ematching.prediction import Recommender, default_weights_path
+from ematching.prediction import Recommender
 
 CV_DIR = PROJECT_ROOT / "data" / "samples" / "cv"
 # Métier des offres (pour vérifier les résultats ; jamais donné au moteur).
@@ -86,13 +86,13 @@ def test_offers_are_encoded_once():
     )
 
 
-def test_default_weights_follow_the_model():
-    assert default_weights_path(None) == CONFIG  # sans modèle : a priori
-    assert default_weights_path("none") == CONFIG
-    assert default_weights_path("modele-inconnu") == CONFIG  # pas de fichier appris
-    learned = PROJECT_ROOT / "config" / "matching_learned_qwen3-0.6b.toml"
-    if learned.exists():
-        assert default_weights_path("qwen3-0.6b") == learned
+def test_a_priori_weights_by_default_learned_only_on_request(tmp_path):
+    # gold_100 : les pondérations apprises font moins bien que l'a priori.
+    assert Recommender(model=None).weights_path == CONFIG
+    learned = tmp_path / "learned.toml"
+    learned.write_text("[weights]\nskills = 1.0\n", encoding="utf-8")
+    recommender = Recommender(model=None, weights_path=learned)
+    assert recommender.engine.weights == {"skills": 1.0}
 
 
 def test_result_is_json_ready(recommender):

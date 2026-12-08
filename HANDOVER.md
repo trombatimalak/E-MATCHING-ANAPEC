@@ -126,6 +126,81 @@ Validations exécutées le 8 décembre 2026 :
 Données simulées : les lignes `DB-*` et le mot de passe Compose sont réservés
 au contrôle local. Ils ne constituent pas des données de production.
 
+## P2 — Retours de l'équipe : contexte métier et évaluation humaine
+
+Branche : `feature/p2-gold-eval`, à jour avec `main` (`ed0830b`).
+
+Demandes traitées (messages de Malak et d'Imane) :
+
+- le moteur ignorait le niveau du poste, la ville et le contrat ;
+- évaluer le moteur sur les annotations humaines `gold_100.csv` ;
+- seulement 8 paires sur 100 notées 2 : le réapprentissage des poids n'est pas fiable ;
+- choix Qwen3 (1024) ou e5-small (384) : déjà tranché, voir « Décision embeddings ».
+
+Travail réalisé :
+
+- score en deux étapes :
+  `score = pertinence × (1 − α + α × contexte)`. La pertinence (compétences,
+  similarité sémantique, expérience, compétences souhaitées) dit si c'est le bon
+  métier. Le contexte (ville : même ville 1, même région 0,5 ; niveau du poste
+  selon l'intitulé et les années d'expérience ; diplôme ; contrat si le profil
+  indique `contract_preference`) ne fait que moduler ce score : une offre d'un
+  autre métier ne passe pas devant parce qu'elle est dans la bonne ville ;
+- α = 0,3 et les poids du contexte sont dans `config/business_rules.toml` ;
+- `MatchResult` : champs optionnels `relevance` et `context` (valeur par défaut
+  `None`, compatibles avec l'API et la persistance) ;
+- `Recommendation.to_dict()` : résultat en types JSON (les NaN deviennent `null`) ;
+- `recommend_profile` accepte la clé optionnelle `contract_preference` (« CDI|CDD ») ;
+- le `Recommender` utilise par défaut les pondérations a priori
+  (`config/matching.toml`). Les pondérations apprises ne sont utilisées que si
+  `weights_path` les désigne : sur `gold_100`, elles font moins bien ;
+- `scripts/evaluate_gold.py` : Spearman et AUC sur `gold_100`, avec intervalle
+  de confiance à 95 % (bootstrap) ;
+- option `--context-strength` dans `evaluate_gold.py` et `evaluate_matching.py` ;
+- `scripts/tune_weights.py` n'apprend plus que les critères de pertinence ;
+  `config/matching_learned_qwen3-0.6b.toml` a été régénéré ;
+- `scripts/demo_cv.py` affiche la pertinence et le contexte de chaque offre.
+
+Validations exécutées le 8 décembre 2026 (poste Windows, Python 3.14, Qwen3-0.6B) :
+
+- pytest : 103 tests réussis, Ruff et Black réussis ;
+- `gold_100` (100 paires humaines, notes 0/1/2 : 44/48/8) :
+
+| Configuration | Spearman [IC 95 %] | AUC≥1 [IC 95 %] |
+|---|---|---|
+| Recouvrement des compétences | 0,464 [0,28 ; 0,60] | 0,692 [0,61 ; 0,77] |
+| Règles sans contexte | 0,397 [0,20 ; 0,56] | 0,665 [0,56 ; 0,76] |
+| Qwen3, poids a priori | 0,512 [0,33 ; 0,66] | 0,755 [0,65 ; 0,85] |
+| Qwen3, poids a priori + contexte | 0,460 [0,27 ; 0,61] | 0,722 [0,62 ; 0,82] |
+| Qwen3, poids appris | 0,408 [0,21 ; 0,58] | 0,685 [0,58 ; 0,78] |
+
+- jeu de test synthétique (90 profils × 48 offres), Qwen3 a priori :
+  P@5 0,233 (maximum possible 0,271), R@5 0,896, MRR 0,616, NDCG@5 0,690 ;
+- cas signalé par Malak (`cv_03_comptable.pdf`, 5 ans, Fès) avec Qwen3 :
+  n°1 « expert-comptable — Fès, CDD », « assistant comptable — Agadir, Intérim »
+  passe n°2 ;
+- extraction des compétences (CV de contrôle) : précision 84 %, rappel 55 %
+  (inchangé).
+
+Limites et décisions ouvertes :
+
+- α = 0,3 est une décision métier : `gold_100` ne peut pas la trancher, car le
+  guide d'annotation traite la ville et le diplôme comme « souhaitables ». Le
+  contexte baisse un peu l'accord avec `gold_100` (0,512 → 0,460) ;
+- les intervalles de confiance se chevauchent : avec 100 paires, les écarts entre
+  configurations restent incertains ;
+- lexique : un essai de 67 expressions ajoutées sans regarder les CV de contrôle
+  n'a pas amélioré le rappel (55 %) et a baissé la précision (84 % → 76 %). Il
+  n'a pas été intégré ; il faut des CV écrits par une autre personne pour le
+  mesurer honnêtement ;
+- `config/matching_learned_e5-small.toml` n'a pas été régénéré (il n'est plus
+  utilisé par défaut) ;
+- API : la version `rule-semantic-v1` ne reflète pas le nouveau calcul ; la
+  pertinence, le contexte et `contract_preference` ne sont pas encore exposés.
+
+Prochaine tâche recommandée : obtenir 2 ou 3 CV fictifs écrits par une autre
+personne, puis mesurer et enrichir le lexique sur ces CV.
+
 ## Décision embeddings
 
 Choix officiel : **Qwen3-0.6B avec des vecteurs de 1024 dimensions**.

@@ -12,10 +12,13 @@ Utilisation (par exemple depuis l'API) :
     result = recommender.recommend_profile(profil_corrigé)  # après correction
 
 Le modèle d'embeddings et le fichier de pondérations sont des paramètres :
-l'équipe peut changer de configuration sans modifier le code. Par défaut, les
-pondérations sont celles apprises pour le modèle choisi
-(config/matching_learned_<modèle>.toml, créées par scripts/tune_weights.py) ;
-sans modèle, ou si ce fichier n'existe pas : config/matching.toml (a priori).
+l'équipe peut changer de configuration sans modifier le code. Par défaut :
+config/matching.toml (pondérations a priori, justifiables). Les pondérations
+apprises (config/matching_learned_<modèle>.toml, scripts/tune_weights.py) ne
+sont utilisées que si on les demande (weights_path) : sur les 100 paires
+annotées par l'équipe (gold_100), elles font moins bien que l'a priori
+(Spearman 0,41 contre 0,51 avec Qwen3), car elles sont apprises sur des
+labels générés.
 Le score est une aide à la recommandation, pas une décision automatique.
 """
 
@@ -62,15 +65,6 @@ class Recommendation:
         return data
 
 
-def default_weights_path(model: str | None) -> Path:
-    """Pondérations apprises pour ce modèle si elles existent, sinon a priori."""
-    if model and model.lower() != "none":
-        learned = PROJECT_ROOT / "config" / f"matching_learned_{model}.toml"
-        if learned.exists():
-            return learned
-    return CONFIG
-
-
 class Recommender:
     """Assemble lecture du CV, extraction et matching (à créer une seule fois)."""
 
@@ -84,7 +78,7 @@ class Recommender:
     ):
         """offers : liste d'offres (par défaut data/processed/offers.csv).
         model : nom d'un modèle d'embeddings, ou None / « none » pour s'en passer.
-        weights_path : pondérations (par défaut : default_weights_path).
+        weights_path : pondérations (par défaut : config/matching.toml, a priori).
         encoder, extractor : à fournir pour les tests (sinon créés ici)."""
         if offers is None:
             table = pd.read_csv(PROCESSED_DIR / "offers.csv")
@@ -102,9 +96,7 @@ class Recommender:
             from ematching.embeddings import SentenceEncoder
 
             encoder = SentenceEncoder(model)
-        self.weights_path = weights_path or default_weights_path(
-            model if encoder is not None else None
-        )
+        self.weights_path = Path(weights_path) if weights_path else CONFIG
         self.engine = SemanticEngine(encoder, weights=load_weights(self.weights_path))
         self.engine.warm_up(self.offers)  # vecteurs des offres calculés une fois
 
