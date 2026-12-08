@@ -60,6 +60,21 @@ class FakeRecommender:
         )
 
 
+class FakeRepository:
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.saved = []
+        self.closed = False
+
+    def save_prediction(self, profile, offers, results, engine):
+        if self.fail:
+            raise RuntimeError("base indisponible")
+        self.saved.append((profile, offers, results, engine))
+
+    def close(self):
+        self.closed = True
+
+
 def request(app, method, path, json=None):
     """Exécute une requête ASGI avec son cycle de vie, sans serveur ni modèle."""
 
@@ -176,6 +191,59 @@ def test_predict_returns_503_when_engine_is_unavailable():
         json=VALID_PAYLOAD,
     )
     assert response.status_code == 503
+
+
+def test_ready_returns_503_when_configured_repository_is_unavailable():
+    def unavailable():
+        raise RuntimeError("connexion impossible")
+
+    response = request(
+        create_app(
+            lambda: FakeRecommender(),
+            repository_factory=unavailable,
+        ),
+        "GET",
+        "/ready",
+    )
+    assert response.status_code == 503
+    assert response.json() == {"detail": "La persistance est indisponible."}
+
+
+def test_predict_persists_once_and_closes_repository():
+    repository = FakeRepository()
+    response = request(
+        create_app(
+            lambda: FakeRecommender(),
+            repository_factory=lambda: repository,
+        ),
+        "POST",
+        "/api/v1/matching/predict",
+        json=VALID_PAYLOAD,
+    )
+    assert response.status_code == 200
+    assert len(repository.saved) == 1
+    profile, offers, results, engine = repository.saved[0]
+    assert profile["profile_id"] == "P-DEMO"
+    assert [offer["offer_id"] for offer in offers] == ["O0001", "O0002"]
+    assert [result.offer_id for result in results] == ["O0001", "O0002"]
+    assert engine == "rule-semantic-v1"
+    assert repository.closed
+
+
+def test_predict_returns_503_when_save_fails():
+    response = request(
+        create_app(
+            lambda: FakeRecommender(),
+            repository_factory=lambda: FakeRepository(fail=True),
+        ),
+        "POST",
+        "/api/v1/matching/predict",
+        json=VALID_PAYLOAD,
+    )
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": ("La prédiction a été calculée mais n'a pas pu être enregistrée.")
+    }
 
 
 def test_engine_failure_returns_understandable_500():

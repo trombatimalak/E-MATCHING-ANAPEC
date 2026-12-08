@@ -17,16 +17,20 @@ psql_file() {
 
 compose up -d --wait
 
-echo "1/5 Application du schéma"
+echo "1/6 Application du schéma"
 psql_file db/schema.sql
 
-echo "2/5 Réapplication idempotente du schéma"
-psql_file db/schema.sql
+echo "2/6 Application de la migration de persistance"
+psql_file db/migrations/001_persistence_payload.sql
 
-echo "3/5 Contrôle de l'extension, des tables, contraintes, index et vecteurs"
+echo "3/6 Réapplication idempotente du schéma et de la migration"
+psql_file db/schema.sql
+psql_file db/migrations/001_persistence_payload.sql
+
+echo "4/6 Contrôle de l'extension, des tables, contraintes, index et vecteurs"
 psql_file db/check_schema.sql
 
-echo "4/5 Création du marqueur de persistance et redémarrage"
+echo "5/6 Création du marqueur de persistance et redémarrage"
 compose exec -T postgres psql \
     -v ON_ERROR_STOP=1 \
     -U ematching \
@@ -35,7 +39,7 @@ compose exec -T postgres psql \
 compose restart postgres
 compose up -d --wait
 
-echo "5/5 Contrôle de la persistance"
+echo "6/6 Contrôle de la persistance"
 persisted="$(
     compose exec -T postgres psql \
         -v ON_ERROR_STOP=1 \

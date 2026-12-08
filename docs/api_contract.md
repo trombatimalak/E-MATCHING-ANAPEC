@@ -13,6 +13,11 @@ local léger sans embeddings.
 EMATCHING_MODEL=none uvicorn ematching.api.app:app
 ```
 
+La variable optionnelle `EMATCHING_DATABASE_URL` active la persistance
+PostgreSQL. Sans cette variable, l'API reste disponible en mode éphémère. Si elle
+est configurée mais que PostgreSQL est indisponible, `/ready` et la prédiction
+retournent `503`.
+
 ## `GET /health`
 
 Vérifie que le processus HTTP répond, indépendamment du moteur.
@@ -78,4 +83,5 @@ Exemple de réponse :
 
 Les erreurs de validation retournent `422`. Un moteur indisponible retourne
 `503`. Une erreur pendant le calcul retourne `500` sans exposer ses détails
-internes. Les tests injectent un faux moteur et ne chargent ni Qwen ni PyTorch.
+internes. Une persistance configurée mais indisponible retourne `503`. Les tests
+API injectent un faux moteur et ne chargent ni Qwen ni PyTorch.
