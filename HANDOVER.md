@@ -215,6 +215,11 @@ Validation finale exécutée le 8 décembre 2026 :
 - parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
 - `git diff --check` réussi.
 
+Livraison : le commit fonctionnel `3a9cab6` (`Add CV text recommendation
+endpoint`) a été poussé sur `origin/feature/api-recommend-text-v1` le
+8 décembre 2026. La création automatisée de la PR vers `main` a échoué avec
+`403 Resource not accessible by integration` ; aucune fusion n'a été effectuée.
+
 Prochaine tranche recommandée après validation finale :
 `feature/api-cv-upload-v1` pour PDF/DOCX avec limites de taille, validation du
 format, suppression des fichiers temporaires et refus explicite des scans sans
