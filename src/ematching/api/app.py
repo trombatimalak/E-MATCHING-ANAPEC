@@ -21,10 +21,11 @@ from ematching.api.schemas import (
     PredictionRequest,
     PredictionResponse,
     RecommendationOutput,
+    TextPredictionRequest,
 )
 from ematching.persistence.base import PredictionRepository
 from ematching.persistence.postgres import PostgresPredictionRepository
-from ematching.prediction import Recommender
+from ematching.prediction import Recommendation, Recommender
 
 ENGINE_VERSION = "rule-semantic-v1"
 MODEL_ENV = "EMATCHING_MODEL"
@@ -33,6 +34,54 @@ DATABASE_URL_ENV = "EMATCHING_DATABASE_URL"
 
 def _optional_text(value) -> str | None:
     return value if isinstance(value, str) else None
+
+
+def _save_prediction(
+    repository: PredictionRepository | None,
+    recommendation: Recommendation,
+) -> None:
+    if repository is None:
+        return
+    try:
+        repository.save_prediction(
+            recommendation.profile,
+            recommendation.offers,
+            recommendation.results,
+            ENGINE_VERSION,
+        )
+    except Exception as error:
+        raise PersistenceUnavailableError(
+            "La prédiction a été calculée mais n'a pas pu être enregistrée."
+        ) from error
+
+
+def _to_response(
+    profile_id: str,
+    recommendation: Recommendation,
+) -> PredictionResponse:
+    items = []
+    for rank, (result, offer) in enumerate(
+        zip(recommendation.results, recommendation.offers), start=1
+    ):
+        items.append(
+            RecommendationOutput(
+                rank=rank,
+                offer_id=result.offer_id,
+                title=_optional_text(offer.get("title")),
+                city=_optional_text(offer.get("city")),
+                contract_type=_optional_text(offer.get("contract_type")),
+                score=result.score,
+                parts=result.parts,
+                common_skills=result.common_skills,
+                missing_skills=result.missing_skills,
+            )
+        )
+    return PredictionResponse(
+        engine_version=ENGINE_VERSION,
+        profile_id=profile_id,
+        recommendations=items,
+        warnings=recommendation.warnings,
+    )
 
 
 def create_app(
@@ -131,41 +180,30 @@ def create_app(
             raise PredictionError(
                 "Le moteur n'a pas pu calculer les recommandations."
             ) from error
-        if repository is not None:
-            try:
-                repository.save_prediction(
-                    recommendation.profile,
-                    recommendation.offers,
-                    recommendation.results,
-                    ENGINE_VERSION,
-                )
-            except Exception as error:
-                raise PersistenceUnavailableError(
-                    "La prédiction a été calculée mais n'a pas pu être enregistrée."
-                ) from error
-        items = []
-        for rank, (result, offer) in enumerate(
-            zip(recommendation.results, recommendation.offers), start=1
-        ):
-            items.append(
-                RecommendationOutput(
-                    rank=rank,
-                    offer_id=result.offer_id,
-                    title=_optional_text(offer.get("title")),
-                    city=_optional_text(offer.get("city")),
-                    contract_type=_optional_text(offer.get("contract_type")),
-                    score=result.score,
-                    parts=result.parts,
-                    common_skills=result.common_skills,
-                    missing_skills=result.missing_skills,
-                )
+        _save_prediction(repository, recommendation)
+        return _to_response(payload.profile.profile_id, recommendation)
+
+    @application.post(
+        "/api/v1/matching/predict-text",
+        response_model=PredictionResponse,
+    )
+    def predict_text(
+        payload: TextPredictionRequest,
+        recommender: Recommender = Depends(get_recommender),
+        repository: PredictionRepository | None = Depends(get_repository),
+    ) -> PredictionResponse:
+        try:
+            recommendation = recommender.recommend_text(
+                payload.text,
+                k=payload.limit,
             )
-        return PredictionResponse(
-            engine_version=ENGINE_VERSION,
-            profile_id=payload.profile.profile_id,
-            recommendations=items,
-            warnings=recommendation.warnings,
-        )
+        except Exception as error:
+            raise PredictionError(
+                "Le moteur n'a pas pu analyser le texte du CV."
+            ) from error
+        recommendation.profile["profile_id"] = payload.profile_id
+        _save_prediction(repository, recommendation)
+        return _to_response(payload.profile_id, recommendation)
 
     return application
 
