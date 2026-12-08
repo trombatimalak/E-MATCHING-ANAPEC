@@ -36,6 +36,26 @@ Un smoke test HTTP avec le vrai `Recommender` en mode `none` a aussi retourné
 `200` pour `/ready` et `/api/v1/matching/predict`. Il a produit trois
 recommandations issues du dataset sans charger ni télécharger d'embeddings.
 
+## Validation finale de la persistance
+
+Environnement : 8 décembre 2026, branche
+`feature/backend-persistence-v1`, Python 3.12.10.
+
+| Commande | Résultat |
+| --- | --- |
+| `pytest --collect-only -q` avec `EMATCHING_TEST_DATABASE_URL` | 101 tests collectés |
+| `pytest -q` avec `EMATCHING_TEST_DATABASE_URL` | 101 tests réussis en 5,94 s |
+| `pytest -q` sans URL DB | 99 tests réussis et 2 tests PostgreSQL ignorés en 7,39 s |
+| `pytest -q tests/test_api.py` | 15 tests API réussis |
+| `pytest -q tests/test_persistence_postgres.py` | 2 tests PostgreSQL réussis |
+| `ruff check --no-cache .` | Tous les contrôles réussis |
+| `black --check src tests scripts` | 47 fichiers conformes |
+| `python scripts/check_dataset.py` | 300 profils, 150 offres et 1 742 paires ; aucun problème détecté |
+| `python scripts/check_samples.py` | 48/48 champs corrects |
+| `sh scripts/check_database.sh` | Schéma, migration, contraintes, HNSW, vecteurs 1024 et persistance validés |
+| validation sur un volume neuf isolé | Contrôle DB et test repository réussis |
+| `git diff --check` | Aucune erreur d'espace ou de fin de ligne |
+
 ## Avertissements et limites
 
 - Le fichier `cv_09_scanne.pdf` est refusé comme prévu : le projet ne prend pas en charge l'OCR des CV scannés.

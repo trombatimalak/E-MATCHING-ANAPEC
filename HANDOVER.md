@@ -136,27 +136,59 @@ Choix officiel : **Qwen3-0.6B avec des vecteurs de 1024 dimensions**.
   migration ou des tables d'embeddings séparées.
 - Le mode `model=none` reste utilisé pour les tests API légers.
 
-## Prochaine tranche — Persistance backend v1
+## Phase 4 — Persistance backend v1
 
-Prérequis : faire relire et intégrer les travaux API et DB dans `main`, puis créer
-`feature/backend-persistence-v1` depuis un `main` actualisé.
+Branche : `feature/backend-persistence-v1`, créée depuis `main` au commit de
+fusion DB `ed0830b` après les PR #4 et #5.
 
-Périmètre recommandé :
+Travail ajouté :
 
-1. définir des interfaces de repository pour profils, offres et résultats ;
-2. garder `Recommender` sans dépendance FastAPI ou PostgreSQL ;
-3. injecter les repositories et la connexion dans la couche API ;
-4. persister et relire profils, offres et `MatchResult` sans modifier le calcul ;
-5. ajouter des tests d'intégration PostgreSQL isolés ;
-6. documenter le contrat, les transactions et les erreurs ;
-7. exécuter pytest, Ruff, Black, les contrôles de données et le contrôle DB ;
-8. mettre à jour ce `HANDOVER.md` dans le même changement.
+- contrat `PredictionRepository`, indépendant de FastAPI et PostgreSQL ;
+- implémentation atomique `PostgresPredictionRepository` avec psycopg ;
+- configuration optionnelle par `EMATCHING_DATABASE_URL` ;
+- injection et cycle de vie du repository dans FastAPI ;
+- réponse 503 lorsque la persistance configurée est indisponible ;
+- upsert et relecture des profils et offres ;
+- refus des profils sans identifiant et des offres sans identifiant ou titre,
+  sans fabriquer de valeur de remplacement ;
+- remplacement et relecture des `MatchResult` par profil et moteur ;
+- migration `001_persistence_payload.sql` réexécutable ;
+- conservation des listes brutes de compétences sans fabriquer d'URI ESCO ;
+- tests API avec repository simulé ;
+- tests d'intégration PostgreSQL isolés, dont un parcours vertical API vers DB
+  avec faux `Recommender` ;
+- documentation `docs/persistence.md` ;
+- ajout dans `AGENTS.md` de la mise à jour obligatoire du handover.
 
-Hors périmètre de cette tranche : MLflow, Kubernetes, stockage de fichiers CV,
-OCR et chargement automatique de Qwen dans les tests.
+Validation finale exécutée le 8 décembre 2026 :
 
-Après la persistance, ajouter progressivement les endpoints utilisant
-`recommend_text(...)`, puis `recommend(...)` pour les CV PDF/DOCX.
+- migration appliquée deux fois sans erreur ;
+- contrôle DB complet réussi ;
+- validation répétée sur un volume PostgreSQL neuf isolé ;
+- 101 tests collectés et 101 réussis avec l'intégration PostgreSQL active ;
+- mode CI sans URL DB : 99 tests réussis et 2 intégrations explicitement ignorées ;
+- 15 tests API réussis avec repositories simulés ;
+- 2 tests PostgreSQL réussis : round-trip repository et parcours API vers DB ;
+- test de round-trip PostgreSQL réussi sur les deux volumes ;
+- expérience décimale 2,5 conservée ;
+- remplacement atomique des résultats vérifié ;
+- Ruff réussi ;
+- Black : 47 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné.
+
+Limites : connexion unique par processus, aucun pool, aucun endpoint de lecture de
+l'historique et aucune persistance de fichier CV. MLflow, Kubernetes et OCR
+restent hors périmètre.
+
+Livraison : le commit fonctionnel `1befbd2` (`Add PostgreSQL prediction
+persistence`) a été poussé sur `origin/feature/backend-persistence-v1` le
+8 décembre 2026. La création automatisée de la PR vers `main` a échoué avec
+`403 Resource not accessible by integration` ; aucune fusion n'a été effectuée.
+
+Prochaine tranche recommandée : exposer `recommend_text(...)`, puis
+`recommend(...)` pour les CV PDF/DOCX, avec des limites de taille et des tests
+sans téléchargement de modèle.
 
 ## État de livraison GitHub
 
@@ -165,8 +197,7 @@ Branches publiées le 8 décembre 2026 :
 - `feature/backend-api-v1` au commit `2a8840a` ;
 - `feature/db-schema-validation` à partir du commit `9155ab6`.
 
-La création automatisée des PR a été tentée après autorisation explicite,
-mais la connexion GitHub a répondu `403 Resource not accessible by integration`.
-Aucune PR ouverte n'a été trouvée ensuite pour ces branches. Les PR doivent donc
-être créées manuellement depuis les liens de comparaison GitHub. Aucune fusion
-n'a été effectuée.
+Les PR ont ensuite été créées manuellement et fusionnées dans cet ordre :
+
+- PR #4 `feature/backend-api-v1`, commit de fusion `9cd78f6` ;
+- PR #5 `feature/db-schema-validation`, commit de fusion `ed0830b`.

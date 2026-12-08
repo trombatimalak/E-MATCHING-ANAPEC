@@ -24,4 +24,5 @@
 ## Livraison
 
 - Séparer les travaux API, base de données, MLflow, Docker et Kubernetes en phases distinctes.
+- Mettre à jour `HANDOVER.md` dans le même changement pour toute modification du projet.
 - Ne pas pousser, fusionner ou ouvrir de pull request sans présenter auparavant les changements et les résultats.

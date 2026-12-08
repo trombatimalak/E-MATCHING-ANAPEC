@@ -35,6 +35,44 @@ END
 $$;
 
 DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+          FROM information_schema.columns
+         WHERE table_schema = 'public'
+           AND table_name = 'candidate_profiles'
+           AND column_name = 'skills'
+           AND data_type = 'ARRAY'
+    ) THEN
+        RAISE EXCEPTION 'candidate_profiles.skills absent ou incorrect';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+          FROM information_schema.columns
+         WHERE table_schema = 'public'
+           AND table_name = 'candidate_profiles'
+           AND column_name = 'years_experience'
+           AND data_type = 'double precision'
+           AND is_nullable = 'YES'
+    ) THEN
+        RAISE EXCEPTION 'candidate_profiles.years_experience absent ou incorrect';
+    END IF;
+
+    IF 2 <> (
+        SELECT count(*)
+          FROM information_schema.columns
+         WHERE table_schema = 'public'
+           AND table_name = 'job_offers'
+           AND column_name IN ('required_skills', 'nice_to_have_skills')
+           AND data_type = 'ARRAY'
+    ) THEN
+        RAISE EXCEPTION 'colonnes de compétences de job_offers absentes';
+    END IF;
+END
+$$;
+
+DO $$
 DECLARE
     source_table TEXT;
     target_table TEXT;

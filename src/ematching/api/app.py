@@ -6,11 +6,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
 
-from ematching.api.dependencies import get_recommender
+from ematching.api.dependencies import get_recommender, get_repository
 from ematching.api.exceptions import (
     EngineUnavailableError,
+    PersistenceUnavailableError,
     PredictionError,
     engine_unavailable_handler,
+    persistence_unavailable_handler,
     prediction_error_handler,
 )
 from ematching.api.schemas import (
@@ -20,10 +22,13 @@ from ematching.api.schemas import (
     PredictionResponse,
     RecommendationOutput,
 )
+from ematching.persistence.base import PredictionRepository
+from ematching.persistence.postgres import PostgresPredictionRepository
 from ematching.prediction import Recommender
 
 ENGINE_VERSION = "rule-semantic-v1"
 MODEL_ENV = "EMATCHING_MODEL"
+DATABASE_URL_ENV = "EMATCHING_DATABASE_URL"
 
 
 def _optional_text(value) -> str | None:
@@ -32,7 +37,9 @@ def _optional_text(value) -> str | None:
 
 def create_app(
     recommender_factory: Callable[[], Recommender] | None = None,
+    repository_factory: Callable[[], PredictionRepository] | None = None,
     model: str | None = None,
+    database_url: str | None = None,
 ) -> FastAPI:
     """Construit l'application ; la factory permet des tests sans modèle lourd."""
     configured_model = model or os.getenv(MODEL_ENV, "none")
@@ -41,6 +48,17 @@ def create_app(
             model=None if configured_model.lower() == "none" else configured_model
         )
     )
+    configured_database_url = database_url or os.getenv(DATABASE_URL_ENV)
+    repository_required = bool(repository_factory or configured_database_url)
+    if repository_factory is not None:
+        persistence_factory = repository_factory
+    elif configured_database_url:
+
+        def persistence_factory():
+            return PostgresPredictionRepository.from_url(configured_database_url)
+
+    else:
+        persistence_factory = None
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -49,8 +67,21 @@ def create_app(
         except Exception as error:  # le processus reste vivant pour /health
             application.state.recommender = None
             application.state.engine_error = error
-        yield
-        application.state.recommender = None
+        application.state.repository_required = repository_required
+        application.state.repository = None
+        if persistence_factory is not None:
+            try:
+                application.state.repository = persistence_factory()
+            except Exception as error:  # /health reste disponible pour diagnostiquer
+                application.state.persistence_error = error
+        try:
+            yield
+        finally:
+            repository = application.state.repository
+            if repository is not None:
+                repository.close()
+            application.state.repository = None
+            application.state.recommender = None
 
     application = FastAPI(
         title="E-Matching ANAPEC API",
@@ -61,6 +92,9 @@ def create_app(
         EngineUnavailableError, engine_unavailable_handler
     )
     application.add_exception_handler(PredictionError, prediction_error_handler)
+    application.add_exception_handler(
+        PersistenceUnavailableError, persistence_unavailable_handler
+    )
 
     @application.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -69,8 +103,9 @@ def create_app(
     @application.get("/ready", response_model=HealthResponse)
     def ready(
         recommender: Recommender = Depends(get_recommender),
+        repository: PredictionRepository | None = Depends(get_repository),
     ) -> HealthResponse:
-        del recommender
+        del recommender, repository
         return HealthResponse(status="ready")
 
     @application.get("/api/v1/models/info", response_model=ModelInfoResponse)
@@ -86,6 +121,7 @@ def create_app(
     def predict(
         payload: PredictionRequest,
         recommender: Recommender = Depends(get_recommender),
+        repository: PredictionRepository | None = Depends(get_repository),
     ) -> PredictionResponse:
         try:
             recommendation = recommender.recommend_profile(
@@ -95,6 +131,18 @@ def create_app(
             raise PredictionError(
                 "Le moteur n'a pas pu calculer les recommandations."
             ) from error
+        if repository is not None:
+            try:
+                repository.save_prediction(
+                    recommendation.profile,
+                    recommendation.offers,
+                    recommendation.results,
+                    ENGINE_VERSION,
+                )
+            except Exception as error:
+                raise PersistenceUnavailableError(
+                    "La prédiction a été calculée mais n'a pas pu être enregistrée."
+                ) from error
         items = []
         for rank, (result, offer) in enumerate(
             zip(recommendation.results, recommendation.offers), start=1
