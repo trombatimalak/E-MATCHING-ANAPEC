@@ -25,7 +25,9 @@ def main() -> None:
             found = str(getattr(cv, field))
             if found != row[field]:
                 wrong += 1
-                print(f"{row['cv_file']:46s} {field}: trouvé {found!r}, attendu {row[field]!r}")
+                print(
+                    f"{row['cv_file']:46s} {field}: trouvé {found!r}, attendu {row[field]!r}"
+                )
     print(f"\n{checked - wrong}/{checked} champs corrects")
 
 
