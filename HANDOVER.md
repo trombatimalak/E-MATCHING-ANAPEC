@@ -181,6 +181,11 @@ Limites : connexion unique par processus, aucun pool, aucun endpoint de lecture 
 l'historique et aucune persistance de fichier CV. MLflow, Kubernetes et OCR
 restent hors périmètre.
 
+Livraison : le commit fonctionnel `1befbd2` (`Add PostgreSQL prediction
+persistence`) a été poussé sur `origin/feature/backend-persistence-v1` le
+8 décembre 2026. La création automatisée de la PR vers `main` a échoué avec
+`403 Resource not accessible by integration` ; aucune fusion n'a été effectuée.
+
 Prochaine tranche recommandée : exposer `recommend_text(...)`, puis
 `recommend(...)` pour les CV PDF/DOCX, avec des limites de taille et des tests
 sans téléchargement de modèle.
