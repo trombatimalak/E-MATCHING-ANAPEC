@@ -157,3 +157,16 @@ OCR et chargement automatique de Qwen dans les tests.
 
 Après la persistance, ajouter progressivement les endpoints utilisant
 `recommend_text(...)`, puis `recommend(...)` pour les CV PDF/DOCX.
+
+## État de livraison GitHub
+
+Branches publiées le 8 décembre 2026 :
+
+- `feature/backend-api-v1` au commit `2a8840a` ;
+- `feature/db-schema-validation` à partir du commit `9155ab6`.
+
+La création automatisée des PR a été tentée après autorisation explicite,
+mais la connexion GitHub a répondu `403 Resource not accessible by integration`.
+Aucune PR ouverte n'a été trouvée ensuite pour ces branches. Les PR doivent donc
+être créées manuellement depuis les liens de comparaison GitHub. Aucune fusion
+n'a été effectuée.
