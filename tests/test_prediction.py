@@ -93,3 +93,21 @@ def test_default_weights_follow_the_model():
     learned = PROJECT_ROOT / "config" / "matching_learned_qwen3-0.6b.toml"
     if learned.exists():
         assert default_weights_path("qwen3-0.6b") == learned
+
+
+def test_result_is_json_ready(recommender):
+    import json
+
+    data = recommender.recommend(CV_DIR / "cv_03_comptable.pdf").to_dict()
+    text = json.dumps(data, ensure_ascii=False)  # ne doit pas lever d'erreur
+    assert "NaN" not in text
+    assert data["results"][0]["relevance"] is not None
+    assert set(data) == {"profile", "skills", "results", "offers", "warnings"}
+
+
+def test_contract_preference_changes_the_ranking(recommender):
+    profile = recommender.recommend(CV_DIR / "cv_03_comptable.pdf").profile
+    before = recommender.recommend_profile(profile, k=5)
+    cdi = recommender.recommend_profile({**profile, "contract_preference": "CDI"}, k=5)
+    assert before.offers[0]["contract_type"] != "CDI"
+    assert cdi.offers[0]["contract_type"] == "CDI"  # l'offre en CDI passe devant

@@ -19,7 +19,7 @@ sans modèle, ou si ce fichier n'existe pas : config/matching.toml (a priori).
 Le score est une aide à la recommandation, pas une décision automatique.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -49,6 +49,17 @@ class Recommendation:
     results: list[MatchResult] = field(default_factory=list)  # Top k, meilleure d'abord
     offers: list[dict] = field(default_factory=list)  # détail des offres du Top k
     warnings: list[str] = field(default_factory=list)  # informations à vérifier
+
+    def to_dict(self) -> dict:
+        """Résultat en dictionnaire simple (types JSON), prêt à être renvoyé par
+        l'API : json.dumps(result.to_dict(), ensure_ascii=False)."""
+        data = asdict(self)
+        # Les valeurs manquantes des offres (NaN de pandas) ne sont pas du JSON.
+        for offer in data["offers"]:
+            for key, value in offer.items():
+                if isinstance(value, float) and value != value:
+                    offer[key] = None
+        return data
 
 
 def default_weights_path(model: str | None) -> Path:
@@ -112,7 +123,8 @@ class Recommender:
     def recommend_profile(self, profile: dict, k: int = 5) -> Recommendation:
         """Top k pour un profil saisi ou corrigé par le candidat ou le conseiller
         (mêmes clés que profiles.csv : skills, years_experience, education_level,
-        city…)."""
+        city…). Clé optionnelle contract_preference (« CDI|CDD ») : le contrat
+        souhaité, pris en compte dans le contexte."""
         return self._rank(dict(profile), skills=[], warnings=self._check(profile), k=k)
 
     def _from_parsed(self, parsed: ParsedCV, k: int) -> Recommendation:

@@ -21,6 +21,8 @@ class MatchResult:
     parts: dict[str, float] = field(default_factory=dict)  # détail par critère
     common_skills: list[str] = field(default_factory=list)  # requises et possédées
     missing_skills: list[str] = field(default_factory=list)  # requises, absentes
+    relevance: float | None = None  # pertinence métier (avant le contexte)
+    context: float | None = None  # adéquation du contexte (ville, niveau…)
 
 
 class MatchingEngine(ABC):

@@ -1,0 +1,17 @@
+# Règles métier du CONTEXTE (moteur sémantique, second temps du score).
+# score = pertinence métier x (1 - force + force x contexte)
+# Proposition P2, à valider en équipe (décision métier) : modifiable sans code.
+
+# Part maximale du score que le contexte peut retirer (0 = contexte ignoré,
+# 1 = un contexte nul annule le score). Mesures (sans embeddings, 07/12/2026) :
+#   0,3 : meilleur accord avec les notes humaines (gold_100) et 47/55 offres du
+#         bon métier dans les Top 5 des CV de test (39/55 sans contexte) ;
+#   0,6 et plus : un senior de Fès ne reçoit plus d'abord un poste d'assistant à
+#         Agadir, mais le Top 5 retombe à 39/55. À réévaluer avec les embeddings.
+context_strength = 0.3
+
+[context_weights]
+location = 0.4    # même ville = 1, même région = 0,5, ailleurs = 0
+level = 0.4       # niveau du poste adapté à l'expérience (pas d'assistant ni de stage pour un senior)
+education = 0.2   # diplôme suffisant
+contract = 0.4    # contrat conforme à la préférence du candidat (si indiquée)
