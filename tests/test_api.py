@@ -3,6 +3,7 @@ import asyncio
 import httpx
 
 from ematching.api.app import create_app
+from ematching.api.schemas import MAX_CV_TEXT_LENGTH
 from ematching.matching.base import MatchResult
 from ematching.prediction import Recommendation
 
@@ -17,14 +18,37 @@ VALID_PAYLOAD = {
     },
     "limit": 2,
 }
+TEXT_PAYLOAD = {
+    "profile_id": "P-TEXT",
+    "text": "Compétences\nTechniques comptables\nVille\nFès",
+    "limit": 2,
+}
 
 
 class FakeRecommender:
     def __init__(self):
         self.calls = []
+        self.text_calls = []
 
     def recommend_profile(self, profile, k=5):
         self.calls.append((profile, k))
+        return self._recommend(profile, k)
+
+    def recommend_text(self, text, k=5):
+        self.text_calls.append((text, k))
+        profile = {
+            "profile_id": "CV",
+            "skills": "techniques comptables",
+            "years_experience": None,
+            "education_level": None,
+            "city": "Fès",
+            "languages": "",
+            "cv_text": text,
+        }
+        return self._recommend(profile, k)
+
+    @staticmethod
+    def _recommend(profile, k):
         results = [
             MatchResult(
                 offer_id="O0001",
@@ -128,6 +152,59 @@ def test_valid_request_returns_ordered_explained_recommendations():
     assert all(0 <= item["score"] <= 1 for item in body["recommendations"])
     assert all("common_skills" in item for item in body["recommendations"])
     assert all("missing_skills" in item for item in body["recommendations"])
+
+
+def test_valid_text_request_calls_engine_and_persists_clean_profile_id():
+    recommender = FakeRecommender()
+    repository = FakeRepository()
+    response = request(
+        create_app(
+            lambda: recommender,
+            repository_factory=lambda: repository,
+        ),
+        "POST",
+        "/api/v1/matching/predict-text",
+        json={**TEXT_PAYLOAD, "text": f"  {TEXT_PAYLOAD['text']}  "},
+    )
+    assert response.status_code == 200
+    assert response.json()["profile_id"] == "P-TEXT"
+    assert recommender.text_calls == [(TEXT_PAYLOAD["text"], 2)]
+    assert len(repository.saved) == 1
+    assert repository.saved[0][0]["profile_id"] == "P-TEXT"
+    assert repository.saved[0][0]["cv_text"] == TEXT_PAYLOAD["text"]
+
+
+def test_text_request_rejects_blank_oversized_and_unknown_fields():
+    app = create_app(lambda: FakeRecommender())
+    for payload in [
+        {**TEXT_PAYLOAD, "text": "   "},
+        {**TEXT_PAYLOAD, "text": "x" * (MAX_CV_TEXT_LENGTH + 1)},
+        {**TEXT_PAYLOAD, "debug": True},
+    ]:
+        response = request(
+            app,
+            "POST",
+            "/api/v1/matching/predict-text",
+            json=payload,
+        )
+        assert response.status_code == 422
+
+
+def test_text_engine_failure_returns_understandable_500():
+    class FailingRecommender:
+        def recommend_text(self, text, k=5):
+            raise ValueError("détail interne")
+
+    response = request(
+        create_app(lambda: FailingRecommender()),
+        "POST",
+        "/api/v1/matching/predict-text",
+        json=TEXT_PAYLOAD,
+    )
+    assert response.status_code == 500
+    assert response.json() == {
+        "detail": "Le moteur n'a pas pu analyser le texte du CV."
+    }
 
 
 def test_limit_zero_returns_422():

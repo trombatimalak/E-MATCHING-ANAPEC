@@ -183,12 +183,47 @@ restent hors périmètre.
 
 Livraison : le commit fonctionnel `1befbd2` (`Add PostgreSQL prediction
 persistence`) a été poussé sur `origin/feature/backend-persistence-v1` le
+8 décembre 2026. La PR #6 a ensuite été créée manuellement et fusionnée dans
+`main` au commit `fe28257`.
+
+## Phase 5 — Recommandation depuis un texte de CV
+
+Branche : `feature/api-recommend-text-v1`, créée depuis `main` au commit de
+fusion de la persistance `fe28257`.
+
+Travail ajouté :
+
+- `POST /api/v1/matching/predict-text` ;
+- appel au vrai `Recommender.recommend_text(...)`, sans second moteur ;
+- `profile_id` obligatoire et réattribué avant la persistance ;
+- texte nettoyé, non vide et limité à 50 000 caractères ;
+- refus des champs inconnus et conservation de `limit` entre 1 et 50 ;
+- réutilisation de la même transformation de réponse et de la même
+  persistance que `/predict` ;
+- message 500 stable en cas d'échec d'analyse ;
+- tests API avec faux `Recommender` et faux repository, sans Qwen ni PyTorch ;
+- contrat ajouté à `docs/api_contract.md`.
+
+Validation finale exécutée le 8 décembre 2026 :
+
+- 104 tests collectés et 104 réussis avec PostgreSQL actif ;
+- 18 tests API réussis avec faux moteur et faux repository ;
+- mode sans DB : 102 tests réussis et 2 intégrations ignorées ;
+- Ruff réussi ;
+- Black : 47 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi.
+
+Livraison : le commit fonctionnel `3a9cab6` (`Add CV text recommendation
+endpoint`) a été poussé sur `origin/feature/api-recommend-text-v1` le
 8 décembre 2026. La création automatisée de la PR vers `main` a échoué avec
 `403 Resource not accessible by integration` ; aucune fusion n'a été effectuée.
 
-Prochaine tranche recommandée : exposer `recommend_text(...)`, puis
-`recommend(...)` pour les CV PDF/DOCX, avec des limites de taille et des tests
-sans téléchargement de modèle.
+Prochaine tranche recommandée après validation finale :
+`feature/api-cv-upload-v1` pour PDF/DOCX avec limites de taille, validation du
+format, suppression des fichiers temporaires et refus explicite des scans sans
+texte.
 
 ## État de livraison GitHub
 

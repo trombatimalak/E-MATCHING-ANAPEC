@@ -56,6 +56,23 @@ Environnement : 8 décembre 2026, branche
 | validation sur un volume neuf isolé | Contrôle DB et test repository réussis |
 | `git diff --check` | Aucune erreur d'espace ou de fin de ligne |
 
+## Validation finale de la recommandation texte
+
+Environnement : 8 décembre 2026, branche `feature/api-recommend-text-v1`,
+Python 3.12.10.
+
+| Commande | Résultat |
+| --- | --- |
+| `pytest --collect-only -q` avec `EMATCHING_TEST_DATABASE_URL` | 104 tests collectés |
+| `pytest -q` avec `EMATCHING_TEST_DATABASE_URL` | 104 tests réussis en 7,50 s |
+| `pytest -q tests/test_api.py` | 18 tests API réussis |
+| `pytest -q` sans URL DB | 102 tests réussis et 2 tests PostgreSQL ignorés en 7,37 s |
+| `ruff check --no-cache .` | Tous les contrôles réussis |
+| `black --check src tests scripts` | 47 fichiers conformes |
+| `python scripts/check_dataset.py` | 300 profils, 150 offres et 1 742 paires ; aucun problème détecté |
+| `python scripts/check_samples.py` | 48/48 champs corrects |
+| `git diff --check` | Aucune erreur d'espace ou de fin de ligne |
+
 ## Avertissements et limites
 
 - Le fichier `cv_09_scanne.pdf` est refusé comme prévu : le projet ne prend pas en charge l'OCR des CV scannés.

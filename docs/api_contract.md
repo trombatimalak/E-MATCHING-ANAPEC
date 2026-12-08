@@ -85,3 +85,29 @@ Les erreurs de validation retournent `422`. Un moteur indisponible retourne
 `503`. Une erreur pendant le calcul retourne `500` sans exposer ses détails
 internes. Une persistance configurée mais indisponible retourne `503`. Les tests
 API injectent un faux moteur et ne chargent ni Qwen ni PyTorch.
+
+## `POST /api/v1/matching/predict-text`
+
+Analyse un CV déjà disponible sous forme de texte avec le vrai
+`Recommender.recommend_text(...)`.
+
+```json
+{
+  "profile_id": "P-TEXT-001",
+  "text": "COMPÉTENCES\nTechniques comptables\nEXPÉRIENCE\n...",
+  "limit": 5
+}
+```
+
+- `profile_id` est obligatoire afin que deux analyses ne soient pas enregistrées
+  sous l'identifiant générique `CV` du moteur.
+- `text` est nettoyé en bordure, ne peut pas être vide et est limité à 50 000
+  caractères.
+- `limit` reste compris entre 1 et 50.
+- Les champs inconnus sont refusés.
+- Le parseur masque les e-mails et téléphones avant de construire le profil qui
+  peut être persisté.
+- La réponse utilise le même `PredictionResponse` que `/predict`.
+
+Une erreur d'analyse retourne `500` avec un message stable. Les comportements
+503 du moteur et de la persistance restent identiques à ceux de `/predict`.

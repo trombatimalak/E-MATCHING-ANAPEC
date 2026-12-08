@@ -2,7 +2,9 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+MAX_CV_TEXT_LENGTH = 50_000
 
 
 class StrictModel(BaseModel):
@@ -32,6 +34,20 @@ class ProfileInput(StrictModel):
 class PredictionRequest(StrictModel):
     profile: ProfileInput
     limit: Annotated[int, Field(ge=1, le=50)] = 5
+
+
+class TextPredictionRequest(StrictModel):
+    profile_id: Annotated[str, Field(min_length=1)]
+    text: Annotated[str, Field(min_length=1, max_length=MAX_CV_TEXT_LENGTH)]
+    limit: Annotated[int, Field(ge=1, le=50)] = 5
+
+    @field_validator("text")
+    @classmethod
+    def text_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Le texte du CV ne peut pas être vide.")
+        return value
 
 
 class RecommendationOutput(StrictModel):
