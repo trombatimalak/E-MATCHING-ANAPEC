@@ -257,8 +257,10 @@ Validation finale exécutée le 9 décembre 2026 :
 - parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
 - `git diff --check` réussi.
 
-Livraison : modifications locales non committées et non poussées. Elles doivent
-être présentées avec leurs résultats avant tout commit ou push.
+Livraison : le commit fonctionnel `1cbeb13` (`Add CV file upload recommendation
+endpoint`) a été poussé sur `origin/feature/api-cv-upload-v1` le 9 décembre
+2026. Les changements et leurs résultats ont été présentés avant l'autorisation
+de push. La PR vers `main` reste à créer, sans fusion automatique.
 
 Prochaine tranche recommandée après fusion : instrumentation MLflow dans une
 branche distincte, sans mélanger ce travail avec Docker ou Kubernetes.
