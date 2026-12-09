@@ -1,9 +1,12 @@
 import asyncio
+from pathlib import Path
 
 import httpx
 
 from ematching.api.app import create_app
 from ematching.api.schemas import MAX_CV_TEXT_LENGTH
+from ematching.api.uploads import MAX_CV_FILE_SIZE
+from ematching.cv_parser import UnsupportedCVError
 from ematching.matching.base import MatchResult
 from ematching.prediction import Recommendation
 
@@ -29,6 +32,7 @@ class FakeRecommender:
     def __init__(self):
         self.calls = []
         self.text_calls = []
+        self.file_calls = []
 
     def recommend_profile(self, profile, k=5):
         self.calls.append((profile, k))
@@ -44,6 +48,19 @@ class FakeRecommender:
             "city": "Fès",
             "languages": "",
             "cv_text": text,
+        }
+        return self._recommend(profile, k)
+
+    def recommend(self, cv_path, k=5):
+        path = Path(cv_path)
+        self.file_calls.append((path, k, path.read_bytes(), path.exists()))
+        profile = {
+            "profile_id": "CV",
+            "skills": "techniques comptables",
+            "years_experience": None,
+            "education_level": None,
+            "city": "Fès",
+            "languages": "",
         }
         return self._recommend(profile, k)
 
@@ -99,7 +116,7 @@ class FakeRepository:
         self.closed = True
 
 
-def request(app, method, path, json=None):
+def request(app, method, path, json=None, files=None, data=None):
     """Exécute une requête ASGI avec son cycle de vie, sans serveur ni modèle."""
 
     async def send():
@@ -108,7 +125,9 @@ def request(app, method, path, json=None):
             async with httpx.AsyncClient(
                 transport=transport, base_url="http://test"
             ) as client:
-                return await client.request(method, path, json=json)
+                return await client.request(
+                    method, path, json=json, files=files, data=data
+                )
 
     return asyncio.run(send())
 
@@ -205,6 +224,138 @@ def test_text_engine_failure_returns_understandable_500():
     assert response.json() == {
         "detail": "Le moteur n'a pas pu analyser le texte du CV."
     }
+
+
+def test_valid_pdf_upload_calls_engine_persists_and_deletes_temporary_file():
+    recommender = FakeRecommender()
+    repository = FakeRepository()
+    content = b"%PDF-1.7\nCV de test"
+    response = request(
+        create_app(
+            lambda: recommender,
+            repository_factory=lambda: repository,
+        ),
+        "POST",
+        "/api/v1/matching/predict-file",
+        files={"file": ("cv.pdf", content, "application/pdf")},
+        data={"profile_id": " P-FILE ", "limit": "2"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["profile_id"] == "P-FILE"
+    path, limit, saved_content, existed_during_call = recommender.file_calls[0]
+    assert (path.suffix, limit, saved_content, existed_during_call) == (
+        ".pdf",
+        2,
+        content,
+        True,
+    )
+    assert not path.exists()
+    assert repository.saved[0][0]["profile_id"] == "P-FILE"
+
+
+def test_valid_docx_upload_is_accepted():
+    recommender = FakeRecommender()
+    content = b"PK\x03\x04contenu-docx-simule"
+    response = request(
+        create_app(lambda: recommender),
+        "POST",
+        "/api/v1/matching/predict-file",
+        files={
+            "file": (
+                "cv.docx",
+                content,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+        data={"profile_id": "P-DOCX"},
+    )
+
+    assert response.status_code == 200
+    assert recommender.file_calls[0][0].suffix == ".docx"
+    assert not recommender.file_calls[0][0].exists()
+
+
+def test_file_upload_rejects_extension_mime_signature_and_blank_profile_id():
+    cases = [
+        (("cv.txt", b"texte", "text/plain"), "P-1", 415),
+        (("cv.pdf", b"%PDF-1.7", "text/plain"), "P-1", 415),
+        (("cv.pdf", b"pas-un-pdf", "application/pdf"), "P-1", 422),
+        (("cv.pdf", b"%PDF-1.7", "application/pdf"), "   ", 422),
+    ]
+    for file_value, profile_id, expected_status in cases:
+        response = request(
+            create_app(lambda: FakeRecommender()),
+            "POST",
+            "/api/v1/matching/predict-file",
+            files={"file": file_value},
+            data={"profile_id": profile_id},
+        )
+        assert response.status_code == expected_status
+
+
+def test_file_upload_rejects_oversized_file_and_invalid_limit():
+    oversized = b"%PDF-" + b"x" * MAX_CV_FILE_SIZE
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict-file",
+        files={"file": ("cv.pdf", oversized, "application/pdf")},
+        data={"profile_id": "P-1"},
+    )
+    assert response.status_code == 413
+
+    response = request(
+        create_app(lambda: FakeRecommender()),
+        "POST",
+        "/api/v1/matching/predict-file",
+        files={"file": ("cv.pdf", b"%PDF-1.7", "application/pdf")},
+        data={"profile_id": "P-1", "limit": "0"},
+    )
+    assert response.status_code == 422
+
+
+def test_scanned_cv_returns_explicit_422_and_deletes_temporary_file():
+    class ScannedCVRecommender:
+        path = None
+
+        def recommend(self, cv_path, k=5):
+            self.path = Path(cv_path)
+            raise UnsupportedCVError(
+                "Aucun texte trouvé : CV scanné non pris en charge"
+            )
+
+    recommender = ScannedCVRecommender()
+    response = request(
+        create_app(lambda: recommender),
+        "POST",
+        "/api/v1/matching/predict-file",
+        files={"file": ("scan.pdf", b"%PDF-1.7", "application/pdf")},
+        data={"profile_id": "P-SCAN"},
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "Aucun texte trouvé : CV scanné non pris en charge"
+    }
+    assert recommender.path is not None
+    assert not recommender.path.exists()
+
+
+def test_file_engine_failure_returns_understandable_500():
+    class FailingRecommender:
+        def recommend(self, cv_path, k=5):
+            raise ValueError("détail interne")
+
+    response = request(
+        create_app(lambda: FailingRecommender()),
+        "POST",
+        "/api/v1/matching/predict-file",
+        files={"file": ("cv.pdf", b"%PDF-1.7", "application/pdf")},
+        data={"profile_id": "P-FAIL"},
+    )
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Le moteur n'a pas pu analyser le fichier CV."}
 
 
 def test_limit_zero_returns_422():

@@ -3,14 +3,17 @@
 import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 
 from ematching.api.dependencies import get_recommender, get_repository
 from ematching.api.exceptions import (
+    CVUploadError,
     EngineUnavailableError,
     PersistenceUnavailableError,
     PredictionError,
+    cv_upload_error_handler,
     engine_unavailable_handler,
     persistence_unavailable_handler,
     prediction_error_handler,
@@ -23,6 +26,8 @@ from ematching.api.schemas import (
     RecommendationOutput,
     TextPredictionRequest,
 )
+from ematching.api.uploads import temporary_cv
+from ematching.cv_parser import UnsupportedCVError
 from ematching.persistence.base import PredictionRepository
 from ematching.persistence.postgres import PostgresPredictionRepository
 from ematching.prediction import Recommendation, Recommender
@@ -144,6 +149,7 @@ def create_app(
     application.add_exception_handler(
         PersistenceUnavailableError, persistence_unavailable_handler
     )
+    application.add_exception_handler(CVUploadError, cv_upload_error_handler)
 
     @application.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -204,6 +210,37 @@ def create_app(
         recommendation.profile["profile_id"] = payload.profile_id
         _save_prediction(repository, recommendation)
         return _to_response(payload.profile_id, recommendation)
+
+    @application.post(
+        "/api/v1/matching/predict-file",
+        response_model=PredictionResponse,
+    )
+    def predict_file(
+        profile_id: Annotated[str, Form(min_length=1)],
+        file: Annotated[UploadFile, File()],
+        limit: Annotated[int, Form(ge=1, le=50)] = 5,
+        recommender: Recommender = Depends(get_recommender),
+        repository: PredictionRepository | None = Depends(get_repository),
+    ) -> PredictionResponse:
+        profile_id = profile_id.strip()
+        if not profile_id:
+            raise CVUploadError(
+                "L'identifiant du profil ne peut pas être vide.", status_code=422
+            )
+        try:
+            with temporary_cv(file) as cv_path:
+                recommendation = recommender.recommend(cv_path, k=limit)
+        except CVUploadError:
+            raise
+        except UnsupportedCVError as error:
+            raise CVUploadError(str(error), status_code=422) from error
+        except Exception as error:
+            raise PredictionError(
+                "Le moteur n'a pas pu analyser le fichier CV."
+            ) from error
+        recommendation.profile["profile_id"] = profile_id
+        _save_prediction(repository, recommendation)
+        return _to_response(profile_id, recommendation)
 
     return application
 

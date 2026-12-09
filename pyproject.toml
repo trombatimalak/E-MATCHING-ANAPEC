@@ -15,6 +15,7 @@ dependencies = [
     "scikit-learn",
     "pdfplumber",  # lecture des CV PDF (licence MIT)
     "psycopg[binary]",  # accès PostgreSQL sans ORM
+    "python-multipart",  # formulaires multipart pour l'upload des CV
     "python-docx>=1.1",  # lecture des CV Word
     "rapidfuzz",  # comparaison approchée (fautes de frappe)
     "uvicorn",

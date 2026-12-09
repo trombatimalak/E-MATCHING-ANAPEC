@@ -111,3 +111,33 @@ Analyse un CV déjà disponible sous forme de texte avec le vrai
 
 Une erreur d'analyse retourne `500` avec un message stable. Les comportements
 503 du moteur et de la persistance restent identiques à ceux de `/predict`.
+
+## `POST /api/v1/matching/predict-file`
+
+Analyse un CV PDF ou DOCX avec le vrai `Recommender.recommend(...)`. La requête
+utilise `multipart/form-data` avec les champs suivants :
+
+- `profile_id` : identifiant obligatoire et non vide du profil ;
+- `file` : fichier `.pdf` de type `application/pdf` ou fichier `.docx` de type
+  `application/vnd.openxmlformats-officedocument.wordprocessingml.document` ;
+- `limit` : nombre optionnel de recommandations, de 1 à 50, avec 5 par défaut.
+
+Exemple :
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/matching/predict-file \
+  -F 'profile_id=P-CV-001' \
+  -F 'limit=5' \
+  -F 'file=@cv.pdf;type=application/pdf'
+```
+
+Le fichier est limité à 5 Mio. L'extension, le type MIME et la signature du
+contenu sont contrôlés avant l'analyse. Une extension ou un MIME non pris en
+charge retourne `415`, un contenu incohérent retourne `422` et un fichier trop
+volumineux retourne `413`. Un CV scanné sans texte retourne explicitement `422` :
+l'OCR reste hors périmètre.
+
+Le fichier temporaire est supprimé après l'analyse, y compris en cas d'erreur.
+Seuls le profil extrait et les résultats peuvent être persistés ; le fichier CV
+ne l'est pas. La réponse et les comportements `500`/`503` sont identiques aux
+autres endpoints de recommandation.

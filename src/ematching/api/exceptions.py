@@ -16,6 +16,14 @@ class PersistenceUnavailableError(RuntimeError):
     """La persistance configurée n'est pas disponible."""
 
 
+class CVUploadError(ValueError):
+    """Le fichier CV transmis ne satisfait pas le contrat HTTP."""
+
+    def __init__(self, message: str, status_code: int):
+        super().__init__(message)
+        self.status_code = status_code
+
+
 async def engine_unavailable_handler(
     request: Request, error: EngineUnavailableError
 ) -> JSONResponse:
@@ -35,3 +43,10 @@ async def persistence_unavailable_handler(
 ) -> JSONResponse:
     """Traduit une indisponibilité PostgreSQL en réponse HTTP 503."""
     return JSONResponse(status_code=503, content={"detail": str(error)})
+
+
+async def cv_upload_error_handler(
+    request: Request, error: CVUploadError
+) -> JSONResponse:
+    """Retourne le statut précis de validation du fichier multipart."""
+    return JSONResponse(status_code=error.status_code, content={"detail": str(error)})

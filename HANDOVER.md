@@ -217,13 +217,51 @@ Validation finale exécutée le 8 décembre 2026 :
 
 Livraison : le commit fonctionnel `3a9cab6` (`Add CV text recommendation
 endpoint`) a été poussé sur `origin/feature/api-recommend-text-v1` le
-8 décembre 2026. La création automatisée de la PR vers `main` a échoué avec
-`403 Resource not accessible by integration` ; aucune fusion n'a été effectuée.
+8 décembre 2026. La PR #7 a été créée manuellement puis fusionnée dans
+`main` au commit `7064881`.
 
-Prochaine tranche recommandée après validation finale :
-`feature/api-cv-upload-v1` pour PDF/DOCX avec limites de taille, validation du
-format, suppression des fichiers temporaires et refus explicite des scans sans
-texte.
+## Phase 6 — Upload et recommandation depuis un fichier CV
+
+Branche : `feature/api-cv-upload-v1`, créée depuis `main` au commit de fusion de
+la recommandation texte `7064881`.
+
+Travail ajouté :
+
+- `POST /api/v1/matching/predict-file` en `multipart/form-data` ;
+- appel au vrai `Recommender.recommend(...)`, sans second moteur ;
+- prise en charge exclusive des PDF et DOCX avec contrôle de l'extension, du
+  type MIME et de la signature du contenu ;
+- taille maximale de 5 Mio, lue par blocs de 64 Kio ;
+- `profile_id` obligatoire et réattribué avant la persistance ;
+- conservation de `limit` entre 1 et 50 ;
+- fichier temporaire suffixé correctement et supprimé dans tous les cas ;
+- refus explicite en `422` des CV scannés sans texte, sans ajout d'OCR ;
+- réponses distinctes pour format non pris en charge (`415`), contenu invalide
+  (`422`), dépassement de taille (`413`) et erreur du moteur (`500`) ;
+- aucune persistance du fichier CV ; le profil extrait et la recommandation
+  réutilisent la persistance existante ;
+- ajout de la dépendance minimale `python-multipart` ;
+- tests API avec faux `Recommender` et faux repository, sans Qwen ni PyTorch ;
+- contrat ajouté à `docs/api_contract.md`.
+
+Validation finale exécutée le 9 décembre 2026 :
+
+- 110 tests collectés ;
+- mode sans DB : 108 tests réussis et 2 intégrations PostgreSQL explicitement
+  ignorées ;
+- 24 tests API réussis avec faux moteur et faux repository ;
+- tests PostgreSQL non rejoués : le daemon Docker local n'était pas démarré ;
+- Ruff réussi ;
+- Black : 48 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi.
+
+Livraison : modifications locales non committées et non poussées. Elles doivent
+être présentées avec leurs résultats avant tout commit ou push.
+
+Prochaine tranche recommandée après fusion : instrumentation MLflow dans une
+branche distincte, sans mélanger ce travail avec Docker ou Kubernetes.
 
 ## État de livraison GitHub
 

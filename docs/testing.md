@@ -80,3 +80,25 @@ Python 3.12.10.
   smoke test séparé utilise le vrai moteur local sans embeddings.
 - Ces résultats valident le code et les données présents localement ; ils ne constituent pas une mesure de performance en production.
 - Le score de matching est un indice de correspondance explicable, pas une probabilité d'embauche ni une décision automatique.
+
+## Validation finale de l'upload de CV
+
+Environnement : 9 décembre 2026, branche `feature/api-cv-upload-v1`, Python
+3.12.10.
+
+| Commande | Résultat |
+| --- | --- |
+| `pytest --collect-only -q` | 110 tests collectés |
+| `pytest -q` sans URL DB | 108 tests réussis et 2 tests PostgreSQL ignorés en 6,65 s |
+| `pytest -q tests/test_api.py` | 24 tests API réussis avec faux moteur |
+| `ruff check --no-cache .` | Tous les contrôles réussis |
+| `black --check src tests scripts` | 48 fichiers conformes |
+| `python scripts/check_dataset.py` | 300 profils, 150 offres et 1 742 paires ; aucun problème détecté |
+| `python scripts/check_samples.py` | 48/48 champs corrects |
+| `git diff --check` | Aucune erreur d'espace ou de fin de ligne |
+
+Les tests couvrent les uploads PDF et DOCX, le type MIME, la signature, la
+limite de 5 Mio, les paramètres de formulaire, la persistance et la suppression
+du fichier temporaire après succès ou erreur. Les deux tests d'intégration
+PostgreSQL n'ont pas été rejoués, car le daemon Docker local n'était pas
+démarré ; leur skip est explicite et ne masque pas un échec.
