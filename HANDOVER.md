@@ -265,6 +265,95 @@ de push. La PR vers `main` reste à créer, sans fusion automatique.
 Prochaine tranche recommandée après fusion : instrumentation MLflow dans une
 branche distincte, sans mélanger ce travail avec Docker ou Kubernetes.
 
+## Phase 7 — Frontend Streamlit v1
+
+Branche : `feature/frontend-streamlit-v1`, créée depuis
+`feature/api-cv-upload-v1` au commit `dd972ec`, car l'upload n'était pas encore
+fusionné dans `main`. Avant une PR frontend vers `main`, fusionner d'abord la PR
+d'upload ou rebaser cette branche sur le nouveau `main`.
+
+Travail ajouté :
+
+- interface Streamlit cliente de FastAPI, sans second moteur de matching ;
+- trois parcours : profil structuré, texte de CV et fichier PDF/DOCX ;
+- URL FastAPI configurable dans l'interface ou par `EMATCHING_API_URL` ;
+- contrôle manuel de disponibilité via `/ready` ;
+- client HTTP isolé, injecté et testable avec gestion des erreurs réseau/API ;
+- cache du client HTTP par URL pour réutiliser ses connexions ;
+- affichage du classement, de l'indice de correspondance sur 100, des villes,
+  contrats, compétences communes, compétences manquantes et avertissements ;
+- mention explicite que l'indice n'est pas une probabilité d'embauche ;
+- aucun chargement direct de Qwen, aucune connexion directe à PostgreSQL et
+  aucune conservation de fichier par le frontend ;
+- extra d'installation `frontend` avec Streamlit et HTTPX ;
+- documentation dans `README.md` et `docs/frontend.md` ;
+- tests HTTP avec `MockTransport` et test de rendu avec `AppTest`.
+
+Validation finale exécutée le 9 décembre 2026 :
+
+- 118 tests collectés ;
+- 116 tests réussis et 2 intégrations PostgreSQL explicitement ignorées ;
+- 8 tests frontend réussis ;
+- Ruff réussi ;
+- Black : 53 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi ;
+- serveur Streamlit démarré sur le port 8501, santé `ok`, puis arrêté ;
+- smoke test Streamlit vers FastAPI en mode léger : HTTP 200, aucune exception UI
+  et cinq recommandations réelles du dataset pour un profil fictif.
+
+Composants simulés : les tests unitaires du client utilisent
+`httpx.MockTransport`. Le smoke test utilise le vrai `Recommender` en mode
+`none`, sans Qwen ni PyTorch, et ne constitue pas une métrique de performance.
+
+Limites : authentification, comptes utilisateurs, historique des recherches,
+internationalisation et déploiement du frontend restent hors périmètre.
+
+Livraison : modifications locales non committées et non poussées. Elles doivent
+être présentées avec leurs résultats avant tout commit ou push.
+
+Révision visuelle du 11 décembre 2026 :
+
+- audit de `frontend_prototype.zip` fourni par l'utilisateur ;
+- adaptation du prototype au package `ematching.frontend`, sans recopier ses
+  imports racine ni son fichier de dépendances séparé ;
+- ajout d'un accueil institutionnel, d'une navigation latérale, de cartes de
+  parcours, d'un état de l'API et d'une page de résultats conservée en session ;
+- remplacement des onglets initiaux par des pages dédiées pour le profil, le
+  texte du CV et l'upload PDF/DOCX ;
+- ajout de composants réutilisables pour les indices, compétences, alertes et
+  détails explicables ;
+- ajout d'un thème CSS responsive avec contrastes, focus clavier et réduction
+  des animations ;
+- CSS local inclus explicitement dans le package Python ;
+- avertissements du vrai moteur conservés au lieu d'être remplacés par un
+  message fabriqué ;
+- prévalidation PDF alignée sur la signature stricte du backend et validation
+  structurelle minimale des DOCX ;
+- maintien du client HTTP testé, du contrat FastAPI et de l'absence de logique
+  de matching dans le frontend.
+
+Validation de cette révision :
+
+- 120 tests collectés ;
+- 118 tests réussis et 2 intégrations PostgreSQL explicitement ignorées ;
+- 10 tests frontend réussis ;
+- Ruff réussi ;
+- Black : 54 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi ;
+- wheel Python construit avec succès et présence du CSS et des trois modules
+  frontend confirmée dans le paquet.
+
+Le nouveau smoke test manuel n'a pas été exécuté : l'autorisation de démarrage
+FastAPI a expiré. Le smoke test de la première version reste documenté séparément
+et ne doit pas être attribué à cette révision visuelle.
+
+Prochaine tranche recommandée après fusion du frontend : instrumentation MLflow
+dans une branche distincte.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :
