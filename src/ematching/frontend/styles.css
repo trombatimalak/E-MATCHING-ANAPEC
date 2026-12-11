@@ -1,0 +1,214 @@
+:root {
+    --em-primary: #087f5b;
+    --em-primary-dark: #065f46;
+    --em-primary-light: #dff5ea;
+    --em-secondary: #2563eb;
+    --em-background: #f5f7fa;
+    --em-surface: #ffffff;
+    --em-text: #1f2937;
+    --em-text-secondary: #6b7280;
+    --em-border: #e5e7eb;
+    --em-radius: 16px;
+    --em-shadow: 0 4px 18px rgba(31, 41, 55, 0.05);
+}
+
+.stApp {
+    background: var(--em-background);
+    color: var(--em-text);
+}
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 1250px;
+    padding: 2.5rem;
+}
+
+[data-testid="stHeader"] {
+    background: rgba(245, 247, 250, 0.96);
+}
+
+h1, h2, h3, h4 {
+    color: var(--em-text);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+}
+
+h1 {
+    font-size: 2.3rem;
+    line-height: 1.25;
+}
+
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.2rem; }
+
+[data-testid="stMarkdownContainer"] p { line-height: 1.65; }
+[data-testid="stCaptionContainer"] { color: var(--em-text-secondary); }
+
+[data-testid="stSidebar"] {
+    background: var(--em-surface);
+    border-right: 1px solid var(--em-border);
+}
+
+[data-testid="stSidebarContent"] { padding-top: 1.5rem; }
+
+[data-testid="stSidebar"] h2 {
+    color: var(--em-primary-dark);
+    font-size: 1.35rem;
+}
+
+[data-testid="stSidebar"] button {
+    justify-content: flex-start;
+    min-height: 44px;
+    text-align: left;
+    box-shadow: none;
+}
+
+[class*="st-key-profile_card"],
+[class*="st-key-text_card"],
+[class*="st-key-upload_card"],
+[class*="st-key-result_card_"],
+[class*="st-key-step_card_"],
+[class*="st-key-trust_card"],
+[class*="st-key-result_summary"] {
+    padding: 1.5rem;
+    background: var(--em-surface);
+    border: 1px solid var(--em-border);
+    border-radius: var(--em-radius);
+    box-shadow: var(--em-shadow);
+}
+
+.st-key-home_hero {
+    padding: 2.5rem;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(120deg, #e6f7ef, #f2faf6 65%, #ffffff);
+    border: 1px solid #c7e9da;
+    border-radius: 24px;
+}
+
+.st-key-home_hero h1 {
+    max-width: 800px;
+    color: var(--em-primary-dark);
+    font-size: clamp(1.9rem, 3vw, 3rem);
+}
+
+.st-key-home_hero p {
+    max-width: 800px;
+    color: #374151;
+}
+
+.stButton > button,
+.stFormSubmitButton > button {
+    min-height: 46px;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+button[data-testid="stBaseButton-primary"],
+button[kind="primary"],
+button[kind="primaryFormSubmit"] {
+    color: white !important;
+    background: var(--em-primary) !important;
+    border-color: var(--em-primary) !important;
+}
+
+button[data-testid="stBaseButton-primary"]:hover,
+button[kind="primary"]:hover {
+    background: var(--em-primary-dark) !important;
+}
+
+button[data-testid="stBaseButton-secondary"],
+button[kind="secondary"] {
+    color: var(--em-primary-dark);
+    background: white;
+    border: 1px solid var(--em-border);
+}
+
+button[data-testid="stBaseButton-secondary"]:hover,
+button[kind="secondary"]:hover {
+    background: var(--em-primary-light);
+    border-color: var(--em-primary);
+}
+
+button:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.45);
+    outline-offset: 2px;
+}
+
+button:disabled {
+    cursor: not-allowed !important;
+    opacity: 0.55 !important;
+}
+
+[data-testid="stForm"] {
+    padding: 0;
+    border: none;
+}
+
+[data-testid="stWidgetLabel"] p {
+    color: var(--em-text);
+    font-weight: 550;
+}
+
+[data-baseweb="input"],
+[data-baseweb="textarea"],
+[data-baseweb="select"] > div {
+    background: white;
+    border-radius: 10px;
+}
+
+[data-baseweb="tag"] {
+    color: var(--em-primary-dark) !important;
+    background: var(--em-primary-light) !important;
+    border-radius: 7px !important;
+}
+
+.stTextArea textarea { line-height: 1.6; }
+
+[data-testid="stFileUploaderDropzone"] {
+    padding: 2rem;
+    background: #f4faf7;
+    border: 2px dashed #9fd5bd;
+    border-radius: var(--em-radius);
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--em-primary-dark);
+    font-size: 1.9rem;
+    font-weight: 700;
+}
+
+[data-testid="stProgress"] [role="progressbar"] > div {
+    background: var(--em-primary);
+}
+
+[data-testid="stExpander"],
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+hr { border-color: var(--em-border); }
+
+@media (max-width: 900px) {
+    [data-testid="stMainBlockContainer"] { padding: 1.5rem; }
+    .st-key-home_hero { padding: 1.75rem; }
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] { padding: 1rem; }
+    .st-key-home_hero { padding: 1.25rem; }
+    .st-key-home_hero h1 { font-size: 1.75rem; }
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 0.75rem;
+    }
+    [data-testid="stColumn"] {
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+    }
+    [data-testid="stFileUploaderDropzone"] { padding: 1rem; }
+    [data-testid="stMetricValue"] { font-size: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button { transition: none !important; }
+}

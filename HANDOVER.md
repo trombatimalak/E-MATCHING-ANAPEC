@@ -217,13 +217,145 @@ Validation finale exécutée le 8 décembre 2026 :
 
 Livraison : le commit fonctionnel `3a9cab6` (`Add CV text recommendation
 endpoint`) a été poussé sur `origin/feature/api-recommend-text-v1` le
-8 décembre 2026. La création automatisée de la PR vers `main` a échoué avec
-`403 Resource not accessible by integration` ; aucune fusion n'a été effectuée.
+8 décembre 2026. La PR #7 a été créée manuellement puis fusionnée dans
+`main` au commit `7064881`.
 
-Prochaine tranche recommandée après validation finale :
-`feature/api-cv-upload-v1` pour PDF/DOCX avec limites de taille, validation du
-format, suppression des fichiers temporaires et refus explicite des scans sans
-texte.
+## Phase 6 — Upload et recommandation depuis un fichier CV
+
+Branche : `feature/api-cv-upload-v1`, créée depuis `main` au commit de fusion de
+la recommandation texte `7064881`.
+
+Travail ajouté :
+
+- `POST /api/v1/matching/predict-file` en `multipart/form-data` ;
+- appel au vrai `Recommender.recommend(...)`, sans second moteur ;
+- prise en charge exclusive des PDF et DOCX avec contrôle de l'extension, du
+  type MIME et de la signature du contenu ;
+- taille maximale de 5 Mio, lue par blocs de 64 Kio ;
+- `profile_id` obligatoire et réattribué avant la persistance ;
+- conservation de `limit` entre 1 et 50 ;
+- fichier temporaire suffixé correctement et supprimé dans tous les cas ;
+- refus explicite en `422` des CV scannés sans texte, sans ajout d'OCR ;
+- réponses distinctes pour format non pris en charge (`415`), contenu invalide
+  (`422`), dépassement de taille (`413`) et erreur du moteur (`500`) ;
+- aucune persistance du fichier CV ; le profil extrait et la recommandation
+  réutilisent la persistance existante ;
+- ajout de la dépendance minimale `python-multipart` ;
+- tests API avec faux `Recommender` et faux repository, sans Qwen ni PyTorch ;
+- contrat ajouté à `docs/api_contract.md`.
+
+Validation finale exécutée le 9 décembre 2026 :
+
+- 110 tests collectés ;
+- mode sans DB : 108 tests réussis et 2 intégrations PostgreSQL explicitement
+  ignorées ;
+- 24 tests API réussis avec faux moteur et faux repository ;
+- tests PostgreSQL non rejoués : le daemon Docker local n'était pas démarré ;
+- Ruff réussi ;
+- Black : 48 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi.
+
+Livraison : le commit fonctionnel `1cbeb13` (`Add CV file upload recommendation
+endpoint`) a été poussé sur `origin/feature/api-cv-upload-v1` le 9 décembre
+2026. Les changements et leurs résultats ont été présentés avant l'autorisation
+de push. La PR vers `main` reste à créer, sans fusion automatique.
+
+Prochaine tranche recommandée après fusion : instrumentation MLflow dans une
+branche distincte, sans mélanger ce travail avec Docker ou Kubernetes.
+
+## Phase 7 — Frontend Streamlit v1
+
+Branche : `feature/frontend-streamlit-v1`, créée depuis
+`feature/api-cv-upload-v1` au commit `dd972ec`, car l'upload n'était pas encore
+fusionné dans `main`. Avant une PR frontend vers `main`, fusionner d'abord la PR
+d'upload ou rebaser cette branche sur le nouveau `main`.
+
+Travail ajouté :
+
+- interface Streamlit cliente de FastAPI, sans second moteur de matching ;
+- trois parcours : profil structuré, texte de CV et fichier PDF/DOCX ;
+- URL FastAPI configurable dans l'interface ou par `EMATCHING_API_URL` ;
+- contrôle manuel de disponibilité via `/ready` ;
+- client HTTP isolé, injecté et testable avec gestion des erreurs réseau/API ;
+- cache du client HTTP par URL pour réutiliser ses connexions ;
+- affichage du classement, de l'indice de correspondance sur 100, des villes,
+  contrats, compétences communes, compétences manquantes et avertissements ;
+- mention explicite que l'indice n'est pas une probabilité d'embauche ;
+- aucun chargement direct de Qwen, aucune connexion directe à PostgreSQL et
+  aucune conservation de fichier par le frontend ;
+- extra d'installation `frontend` avec Streamlit et HTTPX ;
+- documentation dans `README.md` et `docs/frontend.md` ;
+- tests HTTP avec `MockTransport` et test de rendu avec `AppTest`.
+
+Validation finale exécutée le 9 décembre 2026 :
+
+- 118 tests collectés ;
+- 116 tests réussis et 2 intégrations PostgreSQL explicitement ignorées ;
+- 8 tests frontend réussis ;
+- Ruff réussi ;
+- Black : 53 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi ;
+- serveur Streamlit démarré sur le port 8501, santé `ok`, puis arrêté ;
+- smoke test Streamlit vers FastAPI en mode léger : HTTP 200, aucune exception UI
+  et cinq recommandations réelles du dataset pour un profil fictif.
+
+Composants simulés : les tests unitaires du client utilisent
+`httpx.MockTransport`. Le smoke test utilise le vrai `Recommender` en mode
+`none`, sans Qwen ni PyTorch, et ne constitue pas une métrique de performance.
+
+Limites : authentification, comptes utilisateurs, historique des recherches,
+internationalisation et déploiement du frontend restent hors périmètre.
+
+Livraison : le commit fonctionnel `21c14f1` (`Add Streamlit matching frontend`)
+a été poussé sur `origin/feature/frontend-streamlit-v1` le 11 décembre 2026,
+après présentation des changements et de leurs validations. La branche est
+basée sur `feature/api-cv-upload-v1` au commit `dd972ec` ; fusionner d'abord la
+PR d'upload, puis ouvrir la PR frontend vers `main` sans fusion automatique.
+
+Révision visuelle du 11 décembre 2026 :
+
+- audit de `frontend_prototype.zip` fourni par l'utilisateur ;
+- adaptation du prototype au package `ematching.frontend`, sans recopier ses
+  imports racine ni son fichier de dépendances séparé ;
+- ajout d'un accueil institutionnel, d'une navigation latérale, de cartes de
+  parcours, d'un état de l'API et d'une page de résultats conservée en session ;
+- remplacement des onglets initiaux par des pages dédiées pour le profil, le
+  texte du CV et l'upload PDF/DOCX ;
+- ajout de composants réutilisables pour les indices, compétences, alertes et
+  détails explicables ;
+- ajout d'un thème CSS responsive avec contrastes, focus clavier et réduction
+  des animations ;
+- CSS local inclus explicitement dans le package Python ;
+- avertissements du vrai moteur conservés au lieu d'être remplacés par un
+  message fabriqué ;
+- prévalidation PDF alignée sur la signature stricte du backend et validation
+  structurelle minimale des DOCX ;
+- maintien du client HTTP testé, du contrat FastAPI et de l'absence de logique
+  de matching dans le frontend.
+
+Validation de cette révision :
+
+- 120 tests collectés ;
+- 118 tests réussis et 2 intégrations PostgreSQL explicitement ignorées ;
+- 10 tests frontend réussis ;
+- Ruff réussi ;
+- Black : 54 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi ;
+- wheel Python construit avec succès et présence du CSS et des trois modules
+  frontend confirmée dans le paquet.
+
+Le nouveau smoke test manuel n'a pas été exécuté : l'autorisation de démarrage
+FastAPI a expiré. Le smoke test de la première version reste documenté séparément
+et ne doit pas être attribué à cette révision visuelle.
+
+Prochaine tranche recommandée après fusion du frontend : instrumentation MLflow
+dans une branche distincte.
 
 ## État de livraison GitHub
 
