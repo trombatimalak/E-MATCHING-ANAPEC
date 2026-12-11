@@ -310,8 +310,11 @@ Composants simulés : les tests unitaires du client utilisent
 Limites : authentification, comptes utilisateurs, historique des recherches,
 internationalisation et déploiement du frontend restent hors périmètre.
 
-Livraison : modifications locales non committées et non poussées. Elles doivent
-être présentées avec leurs résultats avant tout commit ou push.
+Livraison : le commit fonctionnel `21c14f1` (`Add Streamlit matching frontend`)
+a été poussé sur `origin/feature/frontend-streamlit-v1` le 11 décembre 2026,
+après présentation des changements et de leurs validations. La branche est
+basée sur `feature/api-cv-upload-v1` au commit `dd972ec` ; fusionner d'abord la
+PR d'upload, puis ouvrir la PR frontend vers `main` sans fusion automatique.
 
 Révision visuelle du 11 décembre 2026 :
 
