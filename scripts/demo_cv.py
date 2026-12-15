@@ -48,6 +48,8 @@ def main() -> None:
             f"\n{rank}. {offer['title']} — {offer['city']}, {offer['contract_type']} "
             f"({offer['offer_id']}) — score {match.score:.2f}"
         )
+        context = "—" if match.context is None else f"{match.context:.2f}"
+        print(f"   Pertinence   : {match.relevance:.2f} | Contexte : {context}")
         print(f"   Détail       : {match.parts}")
         print(f"   En commun    : {', '.join(match.common_skills) or '—'}")
         print(f"   À développer : {', '.join(match.missing_skills) or '—'}")

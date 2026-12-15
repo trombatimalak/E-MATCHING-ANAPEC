@@ -19,7 +19,7 @@ from ematching.data import PROCESSED_DIR, PROJECT_ROOT
 from ematching.embeddings import DEFAULT_MODEL
 from ematching.features import FORBIDDEN
 from ematching.matching.ml_ranker import learn_weights, save_weights
-from ematching.matching.semantic import SemanticEngine
+from ematching.matching.semantic import RELEVANCE_CRITERIA, SemanticEngine
 
 
 def learned_path(model: str):
@@ -52,8 +52,15 @@ def main() -> None:
         encoder = SentenceEncoder(args.model)
     engine = SemanticEngine(encoder, args.skill_threshold)
 
+    # Seulement les critères de pertinence métier : le contexte (ville, niveau,
+    # diplôme, contrat) est réglé à part (config/business_rules.toml), car les
+    # labels disponibles l'ignorent.
     parts = [
-        engine.score(profiles[p], offers[o]).parts
+        {
+            name: value
+            for name, value in engine.score(profiles[p], offers[o]).parts.items()
+            if name in RELEVANCE_CRITERIA
+        }
         for p, o in zip(pairs["profile_id"], pairs["offer_id"])
     ]
     result = learn_weights(parts, pairs["silver_label"].tolist())

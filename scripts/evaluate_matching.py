@@ -90,6 +90,11 @@ def main() -> None:
     parser.add_argument("--models", nargs="+", default=[DEFAULT_MODEL])
     parser.add_argument("--example", help="identifiant d'un profil de test")
     parser.add_argument(
+        "--context-strength",
+        type=float,
+        help="force du contexte (par défaut : config/business_rules.toml)",
+    )
+    parser.add_argument(
         "--learned",
         action="store_true",
         help="compare aussi les pondérations apprises (scripts/tune_weights.py)",
@@ -102,7 +107,9 @@ def main() -> None:
     args = parser.parse_args()
     profiles, offers, labels = load_test_data()
 
-    engines = [("recouvrement", SemanticEngine(weights={"skills": 1.0}))]
+    engines = [
+        ("recouvrement", SemanticEngine(weights={"skills": 1.0}, context_strength=0))
+    ]
     models = ["none"] + [m for m in args.models if m.lower() != "none"]
     for name in models:
         encoder = None
@@ -117,7 +124,12 @@ def main() -> None:
         elif args.learned:
             print(f"(pas de pondérations apprises pour {name} : lancer tune_weights)")
         for config, weights in configs:
-            engine = SemanticEngine(encoder, args.skill_threshold, weights)
+            engine = SemanticEngine(
+                encoder,
+                args.skill_threshold,
+                weights,
+                context_strength=args.context_strength,
+            )
             engines.append((f"{label} ({config})", engine))
 
     # Meilleure Precision@5 possible : peu de profils ont 5 offres pertinentes.
