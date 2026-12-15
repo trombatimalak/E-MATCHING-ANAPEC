@@ -48,21 +48,23 @@ Exemple de requête :
     "years_experience": 5,
     "education_level": "Bac+5",
     "city": "Fès",
-    "languages": ["Français", "Arabe"]
+    "languages": ["Français", "Arabe"],
+    "contract_preference": ["CDI", "CDD"]
   },
   "limit": 5
 }
 ```
 
-`limit` doit être compris entre 1 et 50 et l'expérience ne peut pas être
-négative. Les champs inconnus sont refusés. Une liste de compétences vide est
-acceptée et produit un avertissement.
+`contract_preference` est optionnel. Lorsqu'il est renseigné, le contrat devient
+un critère du contexte v2. `limit` doit être compris entre 1 et 50 et
+l'expérience ne peut pas être négative. Les champs inconnus sont refusés. Une
+liste de compétences vide est acceptée et produit un avertissement.
 
 Exemple de réponse :
 
 ```json
 {
-  "engine_version": "rule-semantic-v1",
+  "engine_version": "rule-semantic-v2",
   "profile_id": "P-DEMO",
   "recommendations": [
     {
@@ -72,7 +74,16 @@ Exemple de réponse :
       "city": "Fès",
       "contract_type": "CDI",
       "score": 0.82,
-      "parts": {"skills": 1.0, "experience": 0.8},
+      "relevance": 0.82,
+      "context": 1.0,
+      "parts": {
+        "skills": 1.0,
+        "experience": 0.8,
+        "education": 1.0,
+        "location": 1.0,
+        "level": 0.5,
+        "contract": 1.0
+      },
       "common_skills": ["techniques comptables"],
       "missing_skills": ["clôture comptable"]
     }
@@ -80,6 +91,11 @@ Exemple de réponse :
   "warnings": []
 }
 ```
+
+`score` reste un indice de correspondance. En v2, `relevance` mesure la
+pertinence métier avant modulation et `context` agrège la ville, le diplôme, le
+niveau du poste et, lorsqu'il est fourni, le contrat souhaité. Le détail de ces
+règles est visible dans `parts`.
 
 Les erreurs de validation retournent `422`. Un moteur indisponible retourne
 `503`. Une erreur pendant le calcul retourne `500` sans exposer ses détails

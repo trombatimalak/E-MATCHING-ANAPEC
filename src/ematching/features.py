@@ -53,17 +53,84 @@ def education_score(profile_level, offer_level) -> float:
     return 0.5 if need - have <= 1 else 0.0
 
 
+# Régions administratives du Maroc pour les villes connues du projet.
+REGIONS = {
+    "Tanger": "Tanger-Tétouan-Al Hoceïma",
+    "Tétouan": "Tanger-Tétouan-Al Hoceïma",
+    "Oujda": "Oriental",
+    "Nador": "Oriental",
+    "Fès": "Fès-Meknès",
+    "Meknès": "Fès-Meknès",
+    "Rabat": "Rabat-Salé-Kénitra",
+    "Salé": "Rabat-Salé-Kénitra",
+    "Kénitra": "Rabat-Salé-Kénitra",
+    "Béni Mellal": "Béni Mellal-Khénifra",
+    "Casablanca": "Casablanca-Settat",
+    "Mohammedia": "Casablanca-Settat",
+    "El Jadida": "Casablanca-Settat",
+    "Settat": "Casablanca-Settat",
+    "Marrakech": "Marrakech-Safi",
+    "Safi": "Marrakech-Safi",
+    "Agadir": "Souss-Massa",
+    "Laâyoune": "Laâyoune-Sakia El Hamra",
+}
+SAME_REGION = 0.5
+
+JUNIOR_WORDS = ("assistant", "agent", "aide", "stagiaire", "apprenti", "junior")
+SENIOR_WORDS = ("responsable", "chef", "expert", "directeur", "manager", "senior")
+LEVEL_YEARS = (2, 5)
+
+
 def location_score(profile_city, offer_city) -> float:
-    """1 si même ville, 0 sinon (distance réelle : amélioration possible)."""
+    """1 si même ville, 0,5 si même région, 0 sinon."""
     if _missing(profile_city) or _missing(offer_city):
         return UNKNOWN
-    return 1.0 if profile_city == offer_city else 0.0
+    if profile_city == offer_city:
+        return 1.0
+    region = REGIONS.get(profile_city)
+    return SAME_REGION if region and region == REGIONS.get(offer_city) else 0.0
+
+
+def job_level(title, contract=None) -> int | None:
+    """Niveau du poste : 1 junior, 2 confirmé, 3 senior."""
+    if contract == "Stage":
+        return 1
+    if _missing(title):
+        return None
+    words = str(title).lower().replace("-", " ").split()
+    if any(word.startswith(JUNIOR_WORDS) for word in words):
+        return 1
+    if any(word.startswith(SENIOR_WORDS) for word in words):
+        return 3
+    return 2
+
+
+def profile_level(years) -> int | None:
+    if _missing(years):
+        return None
+    return 1 + sum(float(years) >= limit for limit in LEVEL_YEARS)
+
+
+def level_score(years, title, contract=None) -> float:
+    """Adéquation entre l'expérience du profil et le niveau du poste."""
+    have, need = profile_level(years), job_level(title, contract)
+    if have is None or need is None:
+        return UNKNOWN
+    return {0: 1.0, 1: 0.5}.get(abs(have - need), 0.0)
+
+
+def contract_score(preference, contract) -> float | None:
+    """Adéquation au contrat souhaité ; ignorée sans préférence."""
+    wanted = split_skills(preference)
+    if not wanted or _missing(contract):
+        return None
+    return 1.0 if contract in wanted else 0.0
 
 
 def pair_features(profile: dict, offer: dict) -> dict[str, float]:
     """Critères « règles » d'une paire (sans le sens : voir matching/semantic.py)."""
     owned = split_skills(profile.get("skills"))
-    return {
+    parts = {
         "skills_exact": coverage(owned, split_skills(offer.get("required_skills"))),
         "nice_to_have": coverage(owned, split_skills(offer.get("nice_to_have_skills"))),
         "experience": experience_score(
@@ -73,4 +140,15 @@ def pair_features(profile: dict, offer: dict) -> dict[str, float]:
             profile.get("education_level"), offer.get("education_level")
         ),
         "location": location_score(profile.get("city"), offer.get("city")),
+        "level": level_score(
+            profile.get("years_experience"),
+            offer.get("title"),
+            offer.get("contract_type"),
+        ),
     }
+    contract = contract_score(
+        profile.get("contract_preference"), offer.get("contract_type")
+    )
+    if contract is not None:
+        parts["contract"] = contract
+    return parts

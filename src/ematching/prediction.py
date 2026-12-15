@@ -12,14 +12,13 @@ Utilisation (par exemple depuis l'API) :
     result = recommender.recommend_profile(profil_corrigé)  # après correction
 
 Le modèle d'embeddings et le fichier de pondérations sont des paramètres :
-l'équipe peut changer de configuration sans modifier le code. Par défaut, les
-pondérations sont celles apprises pour le modèle choisi
-(config/matching_learned_<modèle>.toml, créées par scripts/tune_weights.py) ;
-sans modèle, ou si ce fichier n'existe pas : config/matching.toml (a priori).
+l'équipe peut changer de configuration sans modifier le code. Les pondérations
+a priori de config/matching.toml sont utilisées par défaut. Les pondérations
+apprises ne sont utilisées que lorsqu'un weights_path explicite est fourni.
 Le score est une aide à la recommandation, pas une décision automatique.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -50,14 +49,14 @@ class Recommendation:
     offers: list[dict] = field(default_factory=list)  # détail des offres du Top k
     warnings: list[str] = field(default_factory=list)  # informations à vérifier
 
-
-def default_weights_path(model: str | None) -> Path:
-    """Pondérations apprises pour ce modèle si elles existent, sinon a priori."""
-    if model and model.lower() != "none":
-        learned = PROJECT_ROOT / "config" / f"matching_learned_{model}.toml"
-        if learned.exists():
-            return learned
-    return CONFIG
+    def to_dict(self) -> dict:
+        """Retourne uniquement des types compatibles JSON."""
+        data = asdict(self)
+        for offer in data["offers"]:
+            for key, value in offer.items():
+                if isinstance(value, float) and value != value:
+                    offer[key] = None
+        return data
 
 
 class Recommender:
@@ -73,7 +72,7 @@ class Recommender:
     ):
         """offers : liste d'offres (par défaut data/processed/offers.csv).
         model : nom d'un modèle d'embeddings, ou None / « none » pour s'en passer.
-        weights_path : pondérations (par défaut : default_weights_path).
+        weights_path : pondérations (par défaut : config/matching.toml).
         encoder, extractor : à fournir pour les tests (sinon créés ici)."""
         if offers is None:
             table = pd.read_csv(PROCESSED_DIR / "offers.csv")
@@ -91,9 +90,7 @@ class Recommender:
             from ematching.embeddings import SentenceEncoder
 
             encoder = SentenceEncoder(model)
-        self.weights_path = weights_path or default_weights_path(
-            model if encoder is not None else None
-        )
+        self.weights_path = Path(weights_path) if weights_path else CONFIG
         self.engine = SemanticEngine(encoder, weights=load_weights(self.weights_path))
         self.engine.warm_up(self.offers)  # vecteurs des offres calculés une fois
 
@@ -112,7 +109,8 @@ class Recommender:
     def recommend_profile(self, profile: dict, k: int = 5) -> Recommendation:
         """Top k pour un profil saisi ou corrigé par le candidat ou le conseiller
         (mêmes clés que profiles.csv : skills, years_experience, education_level,
-        city…)."""
+        city…). La clé optionnelle contract_preference (ex. « CDI|CDD »)
+        est prise en compte dans le contexte."""
         return self._rank(dict(profile), skills=[], warnings=self._check(profile), k=k)
 
     def _from_parsed(self, parsed: ParsedCV, k: int) -> Recommendation:

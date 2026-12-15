@@ -32,7 +32,7 @@ from ematching.persistence.base import PredictionRepository
 from ematching.persistence.postgres import PostgresPredictionRepository
 from ematching.prediction import Recommendation, Recommender
 
-ENGINE_VERSION = "rule-semantic-v1"
+ENGINE_VERSION = "rule-semantic-v2"
 MODEL_ENV = "EMATCHING_MODEL"
 DATABASE_URL_ENV = "EMATCHING_DATABASE_URL"
 
@@ -76,6 +76,8 @@ def _to_response(
                 city=_optional_text(offer.get("city")),
                 contract_type=_optional_text(offer.get("contract_type")),
                 score=result.score,
+                relevance=result.relevance,
+                context=result.context,
                 parts=result.parts,
                 common_skills=result.common_skills,
                 missing_skills=result.missing_skills,
