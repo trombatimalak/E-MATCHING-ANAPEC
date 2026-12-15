@@ -8,7 +8,7 @@ from ematching.api.schemas import MAX_CV_TEXT_LENGTH
 from ematching.api.uploads import MAX_CV_FILE_SIZE
 from ematching.cv_parser import UnsupportedCVError
 from ematching.matching.base import MatchResult
-from ematching.prediction import Recommendation
+from ematching.prediction import Recommendation, Recommender
 
 VALID_PAYLOAD = {
     "profile": {
@@ -164,13 +164,81 @@ def test_valid_request_returns_ordered_explained_recommendations():
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["engine_version"] == "rule-semantic-v1"
+    assert body["engine_version"] == "rule-semantic-v2"
     assert body["profile_id"] == "P-DEMO"
     assert [item["rank"] for item in body["recommendations"]] == [1, 2]
     assert [item["score"] for item in body["recommendations"]] == [0.82, 0.61]
     assert all(0 <= item["score"] <= 1 for item in body["recommendations"])
     assert all("common_skills" in item for item in body["recommendations"])
     assert all("missing_skills" in item for item in body["recommendations"])
+
+
+def test_real_v2_rules_are_used_and_exposed_by_api_without_embeddings():
+    offers = [
+        {
+            "offer_id": "O-CONTEXT-OK",
+            "title": "comptable junior",
+            "city": "Fès",
+            "contract_type": "CDI",
+            "education_level": "Bac",
+            "min_experience_years": 1,
+            "required_skills": "techniques comptables",
+            "nice_to_have_skills": "",
+        },
+        {
+            "offer_id": "O-CONTEXT-KO",
+            "title": "expert-comptable",
+            "city": "Agadir",
+            "contract_type": "Intérim",
+            "education_level": "Bac+5",
+            "min_experience_years": 1,
+            "required_skills": "techniques comptables",
+            "nice_to_have_skills": "",
+        },
+    ]
+    payload = {
+        "profile": {
+            "profile_id": "P-V2",
+            "skills": ["techniques comptables"],
+            "years_experience": 1,
+            "education_level": "Bac",
+            "city": "Fès",
+            "languages": [],
+            "contract_preference": ["CDI"],
+        },
+        "limit": 2,
+    }
+    app = create_app(lambda: Recommender(offers=offers, model=None))
+
+    response = request(app, "POST", "/api/v1/matching/predict", json=payload)
+
+    assert response.status_code == 200
+    recommendations = response.json()["recommendations"]
+    assert [item["offer_id"] for item in recommendations] == [
+        "O-CONTEXT-OK",
+        "O-CONTEXT-KO",
+    ]
+    expected_context_parts = {
+        "location": 1.0,
+        "education": 1.0,
+        "level": 1.0,
+        "contract": 1.0,
+    }
+    assert {
+        key: recommendations[0]["parts"][key] for key in expected_context_parts
+    } == expected_context_parts
+    expected_mismatch_parts = {
+        "location": 0.0,
+        "education": 0.0,
+        "level": 0.0,
+        "contract": 0.0,
+    }
+    assert {
+        key: recommendations[1]["parts"][key] for key in expected_mismatch_parts
+    } == expected_mismatch_parts
+    assert recommendations[0]["relevance"] == recommendations[1]["relevance"]
+    assert recommendations[0]["context"] > recommendations[1]["context"]
+    assert recommendations[0]["score"] > recommendations[1]["score"]
 
 
 def test_valid_text_request_calls_engine_and_persists_clean_profile_id():
@@ -454,7 +522,7 @@ def test_predict_persists_once_and_closes_repository():
     assert profile["profile_id"] == "P-DEMO"
     assert [offer["offer_id"] for offer in offers] == ["O0001", "O0002"]
     assert [result.offer_id for result in results] == ["O0001", "O0002"]
-    assert engine == "rule-semantic-v1"
+    assert engine == "rule-semantic-v2"
     assert repository.closed
 
 
@@ -516,6 +584,7 @@ def test_injected_engine_is_loaded_once_and_called_with_adapted_profile():
                 "education_level": "Bac+5",
                 "city": "Fès",
                 "languages": "Français|Arabe",
+                "contract_preference": "",
             },
             2,
         )
@@ -530,7 +599,7 @@ def test_model_info_describes_lightweight_mode():
     )
     assert response.status_code == 200
     assert response.json() == {
-        "engine_version": "rule-semantic-v1",
+        "engine_version": "rule-semantic-v2",
         "model": "none",
         "embeddings_enabled": False,
         "available": True,

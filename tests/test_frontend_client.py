@@ -6,7 +6,7 @@ import pytest
 from ematching.frontend.client import MatchingApiClient, MatchingApiError
 
 RESPONSE = {
-    "engine_version": "rule-semantic-v1",
+    "engine_version": "rule-semantic-v2",
     "profile_id": "P-1",
     "recommendations": [],
     "warnings": [],

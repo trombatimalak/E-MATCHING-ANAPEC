@@ -172,7 +172,7 @@ def test_api_persists_prediction_with_injected_recommender():
             )
             results = repository.list_results(
                 "P-PERSIST-API",
-                "rule-semantic-v1",
+                "rule-semantic-v2",
             )
             assert [result.offer_id for result in results] == ["O-PERSIST-API"]
         finally:

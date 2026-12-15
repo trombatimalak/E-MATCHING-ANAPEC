@@ -357,6 +357,60 @@ et ne doit pas être attribué à cette révision visuelle.
 Prochaine tranche recommandée après fusion du frontend : instrumentation MLflow
 dans une branche distincte.
 
+## Phase 8 — Compatibilité API avec le moteur rule-semantic-v2
+
+Branche locale : `feature/api-engine-v2`, créée depuis `origin/main` au commit
+de fusion du frontend `dbe2039`.
+
+Source du moteur v2 examinée : branche distante `feature/p2-gold-eval`, commits
+`86287bc` et `0fcb07f`. Le moteur existant `Recommender` a été conservé ; aucun
+second moteur de matching n'a été ajouté.
+
+Travail réalisé :
+
+- intégration du calcul v2 en deux temps : pertinence métier puis modulation par
+  le contexte ;
+- règles de contexte configurables dans `config/business_rules.toml` : ville,
+  diplôme, niveau du poste et contrat souhaité ;
+- pondérations a priori utilisées par défaut, avec pondérations apprises
+  disponibles uniquement via un `weights_path` explicite ;
+- `ENGINE_VERSION` passé de `rule-semantic-v1` à `rule-semantic-v2` dans les
+  réponses et dans la persistance ;
+- ajout de `contract_preference` au profil HTTP, converti au format `|` attendu
+  par le domaine ;
+- exposition de `relevance`, `context` et des composantes `location`,
+  `education`, `level` et `contract` dans la réponse explicable ;
+- contrat API et tests mis à jour ;
+- test d'intégration API avec le vrai `Recommender`, des offres minimales
+  injectées et `model=None`, prouvant que les quatre règles modifient le score.
+
+Validations exécutées le 14 décembre 2026 :
+
+- 128 tests collectés ;
+- 126 tests réussis et 2 intégrations PostgreSQL explicitement ignorées ;
+- 25 tests API réussis ;
+- Ruff réussi ;
+- Black : 54 fichiers conformes ;
+- dataset : 300 profils, 150 offres et 1 742 paires, aucun problème ;
+- parsing : 48/48 champs corrects, avec refus attendu du CV scanné ;
+- `git diff --check` réussi.
+
+Composants simulés ou temporaires : le test d'intégration API injecte deux
+offres minimales contrôlées, mais utilise le vrai calcul du `Recommender`. Les
+autres tests API gardent leurs faux moteur et repository. Aucun test n'a
+téléchargé Qwen ni PyTorch.
+
+Limites et décisions ouvertes : la force de contexte α reste provisoirement
+fixée à 0,3 et les poids des nouvelles règles restent à valider en équipe. Une
+prochaine phase devra normaliser les noms de villes et les types de contrat. Le
+comportement avec Qwen3 et le cas de la comptable de Fès n'ont pas été rejoués
+dans cette phase ; aucune conclusion de qualité du classement n'est revendiquée
+sans cette validation.
+
+Prochaine tâche recommandée : rejouer avec Qwen3 la validation des
+recommandations et le cas de la comptable de Fès, puis faire valider les poids
+de contexte par l'équipe avant toute fusion officielle.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :

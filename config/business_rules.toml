@@ -1,0 +1,11 @@
+# Règles métier du contexte, appliquées après la pertinence métier.
+# score = pertinence × (1 - force + force × contexte)
+# Ces valeurs restent une proposition P2 à valider en équipe.
+
+context_strength = 0.3
+
+[context_weights]
+location = 0.4
+level = 0.4
+education = 0.2
+contract = 0.4

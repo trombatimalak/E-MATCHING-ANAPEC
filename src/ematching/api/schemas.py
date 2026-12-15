@@ -22,12 +22,14 @@ class ProfileInput(StrictModel):
     education_level: str | None = None
     city: str | None = None
     languages: list[str] = Field(default_factory=list)
+    contract_preference: list[str] = Field(default_factory=list)
 
     def to_engine_profile(self) -> dict:
         """Adapte les listes au format séparé par `|` attendu par le moteur."""
         profile = self.model_dump()
         profile["skills"] = "|".join(self.skills)
         profile["languages"] = "|".join(self.languages)
+        profile["contract_preference"] = "|".join(self.contract_preference)
         return profile
 
 
@@ -57,6 +59,8 @@ class RecommendationOutput(StrictModel):
     city: str | None = None
     contract_type: str | None = None
     score: Annotated[float, Field(ge=0, le=1)]
+    relevance: Annotated[float | None, Field(ge=0, le=1)] = None
+    context: Annotated[float | None, Field(ge=0, le=1)] = None
     parts: dict[str, float]
     common_skills: list[str]
     missing_skills: list[str]

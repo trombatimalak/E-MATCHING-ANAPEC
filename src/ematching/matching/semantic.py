@@ -6,11 +6,9 @@ proche du profil :
   compétence commune, affichée « demandée (≈ possédée) » si les mots diffèrent ;
 - sinon : compétence manquante.
 
-Score = moyenne pondérée des critères (pondérations dans config/matching.toml) :
-  skills       part des compétences requises couvertes (identiques ou équivalentes)
-  semantic     proximité globale des compétences du profil et de l'offre
-  experience, education, location, nice_to_have : voir features.py
-Chaque critère est renvoyé dans le résultat : le score est explicable.
+Le score v2 est calculé en deux temps : pertinence métier, puis modulation par
+le contexte (ville, niveau du poste, diplôme et contrat souhaité). Chaque
+critère, la pertinence et le contexte sont renvoyés pour expliquer le score.
 
 Sans encodeur, le moteur ne compare que des libellés identiques et ignore le
 critère « semantic » (sert de référence dans l'évaluation).
@@ -26,6 +24,8 @@ from ematching.features import pair_features, split_skills
 from ematching.matching.base import MatchingEngine, MatchResult
 
 CONFIG = PROJECT_ROOT / "config" / "matching.toml"
+BUSINESS_RULES = PROJECT_ROOT / "config" / "business_rules.toml"
+RELEVANCE_CRITERIA = ("skills", "semantic", "experience", "nice_to_have")
 
 
 def load_weights(path: str | Path = CONFIG) -> dict[str, float]:
@@ -38,13 +38,30 @@ def load_weights(path: str | Path = CONFIG) -> dict[str, float]:
     return {name: value / total for name, value in weights.items()}
 
 
+def load_context_rules(path: str | Path = BUSINESS_RULES) -> tuple[dict, float]:
+    """Charge les poids et la force des règles de contexte."""
+    if not Path(path).exists():
+        return {}, 0.0
+    with open(path, "rb") as handle:
+        rules = tomllib.load(handle)
+    strength = float(rules.get("context_strength", 0.0))
+    if not 0 <= strength <= 1:
+        raise ValueError("context_strength doit être entre 0 et 1")
+    return rules.get("context_weights", {}), strength
+
+
 class SemanticEngine(MatchingEngine):
     """Moteur hybride ; encoder = objet de ematching.embeddings (ou None)."""
 
     name = "sémantique"
 
     def __init__(
-        self, encoder=None, skill_threshold: float | None = None, weights=None
+        self,
+        encoder=None,
+        skill_threshold: float | None = None,
+        weights=None,
+        context_weights: dict | None = None,
+        context_strength: float | None = None,
     ):
         if encoder is not None and skill_threshold is None:
             # Seuil connu pour les modèles du projet (voir embeddings.MODEL_SPECS).
@@ -54,6 +71,13 @@ class SemanticEngine(MatchingEngine):
         self.encoder = encoder
         self.skill_threshold = skill_threshold
         self.weights = weights or load_weights()
+        default_weights, default_strength = load_context_rules()
+        self.context_weights = (
+            default_weights if context_weights is None else context_weights
+        )
+        self.context_strength = (
+            default_strength if context_strength is None else context_strength
+        )
         # Vecteurs mis en cache : chaque libellé n'est encodé qu'une fois.
         # Compétences du profil = « requêtes », de l'offre = « documents », comme
         # lors du réglage du seuil sur les synonymes ESCO.
@@ -79,16 +103,23 @@ class SemanticEngine(MatchingEngine):
         if semantic is not None:
             parts["semantic"] = semantic
 
-        # Moyenne pondérée sur les critères disponibles (poids renormalisés).
-        used = {name: w for name, w in self.weights.items() if name in parts}
-        total = sum(used.values())
-        score = sum(w * parts[name] for name, w in used.items()) / total if total else 0
+        relevance = _weighted_mean(
+            parts, {name: self.weights.get(name, 0.0) for name in RELEVANCE_CRITERIA}
+        )
+        context = _weighted_mean(parts, self.context_weights)
+        score = relevance
+        if context is not None:
+            score = relevance * (
+                1 - self.context_strength + self.context_strength * context
+            )
         return MatchResult(
             offer_id=offer.get("offer_id", ""),
             score=round(score, 4),
             parts={name: round(value, 3) for name, value in parts.items()},
             common_skills=common,
             missing_skills=missing,
+            relevance=round(relevance, 3),
+            context=None if context is None else round(context, 3),
         )
 
     def _compare_skills(self, owned: list[str], wanted: list[str]):
@@ -123,3 +154,14 @@ class SemanticEngine(MatchingEngine):
             for label, vector in zip(missing, encode(missing)):
                 cache[label] = vector
         return np.array([cache[label] for label in labels])
+
+
+def _weighted_mean(parts: dict, weights: dict) -> float | None:
+    """Moyenne pondérée des critères disponibles."""
+    used = {
+        name: weight for name, weight in weights.items() if name in parts and weight > 0
+    }
+    total = sum(used.values())
+    if not total:
+        return None
+    return sum(weight * parts[name] for name, weight in used.items()) / total
