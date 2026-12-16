@@ -15,13 +15,22 @@ __pycache__/
 .env
 .env.*
 
-# Éditeurs
+# Ã‰diteurs
 .vscode/
 .idea/
 
-# Système
+# SystÃ¨me
 .DS_Store
 Thumbs.db
 
 *.egg-info/
 data/raw/esco/
+
+# Rapports générés par les tests
+coverage.xml
+junit.xml
+.coverage
+htmlcov/
+
+# Résultats locaux des tests JMeter
+performance/results/
