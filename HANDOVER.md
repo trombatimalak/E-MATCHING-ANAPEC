@@ -525,6 +525,35 @@ Limites : Linux n'est pas disponible localement et devra être validé dans
 GitHub Actions. Sur ce Mac Intel, `cryptography` a été compilé avec le toolchain
 Rust local. Qwen et PostgreSQL n'ont pas été testés dans cette phase.
 
+## Phase 10 — Préparation de l'API pour la production
+
+Branche : `feature/cicd-azure`, après le commit reproductible `893df88`.
+
+Travail réalisé :
+
+- lanceur POSIX `deployment/startup.sh` pour le point d'entrée
+  `ematching.api.app:app`, sans rechargement automatique ;
+- écoute sur `0.0.0.0`, port et niveau de logs configurables, journaux d'accès
+  activés et arrêt propre avec propagation des signaux et du code de sortie ;
+- smoke tests HTTP autonomes dans `deployment/smoke_tests.py`, avec URL et
+  délais configurables, profil synthétique et validation des recommandations ;
+- guide d'exploitation et commandes préparatoires de CI Linux dans
+  `docs/production.md` ;
+- aucun changement du moteur, de `api/app.py`, de PostgreSQL ou de `/metrics`.
+
+Validations exécutées le 18 décembre 2026 :
+
+- wheel installé avec le verrou de production dans un environnement Python
+  3.11.13 propre, puis API démarrée hors du dossier source ;
+- `/health`, `/ready`, `/docs` et la prédiction synthétique ont répondu 200 ;
+- recommandations non vides, ordonnées et scores compris entre 0 et 1 ;
+- arrêt Uvicorn propre confirmé, puis smoke test négatif avec code de sortie 1 ;
+- 126 tests réussis et 2 intégrations PostgreSQL ignorées ;
+- Ruff, Black, syntaxe POSIX et `git diff --check` réussis.
+
+Constat à coordonner : `GET /` est absent. Son ajout éventuel doit être discuté
+avec Malak, responsable de `api/app.py` et de Prometheus, avant modification.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :

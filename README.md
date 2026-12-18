@@ -21,3 +21,4 @@ Dans un second terminal :
 - Frontend Streamlit : `http://localhost:8501`
 - documentation détaillée : `docs/frontend.md`
 - environnement reproductible : `docs/environment.md`
+- exécution de production et smoke tests : `docs/production.md`
