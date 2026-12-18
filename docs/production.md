@@ -86,7 +86,7 @@ sans que ce document crée le workflow :
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
-python -m pip install --no-deps .
+python -m pip install --no-deps -e .
 python -m pip check
 python -m pytest -q
 python -m ruff check --no-cache .

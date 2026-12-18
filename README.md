@@ -22,3 +22,4 @@ Dans un second terminal :
 - documentation détaillée : `docs/frontend.md`
 - environnement reproductible : `docs/environment.md`
 - exécution de production et smoke tests : `docs/production.md`
+- intégration continue : `docs/ci.md`

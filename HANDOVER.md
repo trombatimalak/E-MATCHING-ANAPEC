@@ -554,6 +554,43 @@ Validations exécutées le 18 décembre 2026 :
 Constat à coordonner : `GET /` est absent. Son ajout éventuel doit être discuté
 avec Malak, responsable de `api/app.py` et de Prometheus, avant modification.
 
+## Phase 11 — Premier pipeline d'intégration continue
+
+Branche : `feature/cicd-azure`, après le commit de déploiement `4ac108b`.
+
+Travail réalisé :
+
+- workflow `.github/workflows/ci.yml` pour les push de la branche DevOps et de
+  `main`, les pull requests vers `main` et les lancements manuels ;
+- jobs Linux Python 3.11 `quality` et `tests` parallèles, suivis du job
+  `production-smoke` ;
+- environnement virtuel isolé et propre créé dans chaque job ;
+- installation des verrous de développement et de production, sans Qwen ni
+  PyTorch dans le smoke test ;
+- rapports Coverage XML et JUnit XML, ainsi que logs Uvicorn, publiés comme
+  artefacts lorsqu'ils existent ;
+- installation du wheel et exécution de l'API hors du dépôt ;
+- documentation dans `docs/ci.md`.
+
+Validations locales du 18 décembre 2026 :
+
+- syntaxe YAML valide et `git diff --check` réussi ;
+- environnement Python 3.11.13 propre avec `requirements-dev.txt` et
+  `pip check` réussis ;
+- 126 tests réussis, 2 intégrations PostgreSQL ignorées, rapports Coverage XML
+  et JUnit XML générés, couverture indicative de 78 % sans seuil bloquant ;
+- Ruff et Black réussis ;
+- wheel construit et présence des sept ressources runtime confirmée ;
+- environnement de production installé hors du dépôt sans Streamlit,
+  PyTorch, Transformers ni Sentence Transformers ;
+- un premier essai non éditable des jobs de développement a correctement
+  révélé l'absence des jeux de test installés ; `quality` et `tests` utilisent
+  donc l'installation éditable, tandis que `production-smoke` conserve le wheel.
+
+Limite : la syntaxe et les commandes peuvent être validées localement, mais la
+compatibilité Linux et le statut du pipeline exigent une exécution réelle sur
+GitHub Actions. SonarQube, MLflow, JMeter et Azure restent hors de cette phase.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :
