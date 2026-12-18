@@ -486,6 +486,45 @@ Prochaine tâche recommandée : rejouer avec Qwen3 la validation des
 recommandations et le cas de la comptable de Fès, puis faire valider les poids
 de contexte par l'équipe avant toute fusion officielle.
 
+## Phase 9 — Environnement Python reproductible
+
+Branche : `feature/cicd-azure`, depuis `main` au commit `d011339`.
+
+Travail réalisé :
+
+- `pyproject.toml` reste la source principale des dépendances ;
+- support explicite de Python 3.11 et 3.12 ;
+- versions directes figées sur la baseline validée ;
+- NumPy 2.4.6 et SciPy 1.17.1 retenus, car les versions de la baseline Python
+  3.12 exigent Python 3.12 ;
+- SciPy déclaré explicitement pour `scripts/evaluate_gold.py` ;
+- `requirements.txt` de production et `requirements-dev.txt` pour les tests,
+  la qualité et le frontend, générés avec pip-tools 7.5.2 sous Python 3.11 ;
+- extra `nlp` conservé hors des verrous légers ;
+- ressources minimales du `Recommender` incluses dans le wheel ;
+- documentation complète dans `docs/environment.md` ;
+- artefacts locaux de couverture, construction et environnements ajoutés au
+  `.gitignore`.
+
+Validations exécutées le 17 décembre 2026 sur macOS Intel :
+
+- environnement de production Python 3.11.13 isolé : installation du verrou,
+  construction et installation du wheel, `pip check` réussi ;
+- wheel testé hors du dépôt avec ses ressources runtime ;
+- Uvicorn démarré en `EMATCHING_MODEL=none` sans PostgreSQL ;
+- `/health`, `/ready`, `/docs` et une prédiction synthétique ont retourné 200 ;
+- environnement de développement Python 3.11.13 isolé : `pip check` réussi ;
+- 126 tests réussis et 2 intégrations PostgreSQL explicitement ignorées ;
+- Ruff et Black réussis ;
+- dataset valide : 300 profils, 150 offres et 1 742 paires ;
+- parsing : 48/48 champs corrects, scan sans texte refusé comme prévu ;
+- évaluations sans embeddings cohérentes avec la baseline ;
+- absence confirmée de PyTorch, Sentence Transformers et Transformers.
+
+Limites : Linux n'est pas disponible localement et devra être validé dans
+GitHub Actions. Sur ce Mac Intel, `cryptography` a été compilé avec le toolchain
+Rust local. Qwen et PostgreSQL n'ont pas été testés dans cette phase.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :

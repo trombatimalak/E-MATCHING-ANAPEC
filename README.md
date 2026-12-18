@@ -20,3 +20,4 @@ Dans un second terminal :
 - Swagger FastAPI : `http://127.0.0.1:8000/docs`
 - Frontend Streamlit : `http://localhost:8501`
 - documentation détaillée : `docs/frontend.md`
+- environnement reproductible : `docs/environment.md`

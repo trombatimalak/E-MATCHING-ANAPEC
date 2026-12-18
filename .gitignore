@@ -9,7 +9,17 @@ __pycache__/
 *.log
 .pytest_cache/
 .coverage
+.coverage.*
+coverage.xml
+htmlcov/
+junit.xml
 .ruff_cache/
+
+# Construction et environnements de validation locaux
+build/
+dist/
+.venv-*/
+venv-*/
 
 # Fichiers sensibles
 .env
