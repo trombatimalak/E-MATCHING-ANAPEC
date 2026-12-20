@@ -45,10 +45,17 @@ def learn_weights(parts: list[dict[str, float]], labels: list[int]) -> dict:
     return {"weights": weights, "coefficients": coefficients}
 
 
-def save_weights(weights: dict[str, float], path: Path, note: str) -> None:
+LEARNED_TITLE = (
+    "Pondérations APPRISES (scripts/tune_weights.py) — ne pas modifier à la main."
+)
+
+
+def save_weights(
+    weights: dict[str, float], path: Path, note: str, title: str = LEARNED_TITLE
+) -> None:
     """Écrit les pondérations au format de config/matching.toml."""
     lines = [
-        "# Pondérations APPRISES (scripts/tune_weights.py) — ne pas modifier à la main.",
+        f"# {title}",
         f"# {note}",
         f"# Générées le {date.today().isoformat()}.",
         "",

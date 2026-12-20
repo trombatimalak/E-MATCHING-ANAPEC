@@ -23,3 +23,24 @@ Dans un second terminal :
 - environnement reproductible : `docs/environment.md`
 - exécution de production et smoke tests : `docs/production.md`
 - intégration continue : `docs/ci.md`
+
+## MLOps : sélection de configuration (MLflow)
+
+```bash
+python3.11 -m venv .venv-mlops
+.venv-mlops/bin/python -m pip install -r requirements-mlops.txt
+.venv-mlops/bin/python -m pip install --no-deps -e .
+.venv-mlops/bin/python -m pip check
+.venv-mlops/bin/python scripts/train_and_select.py --models none
+```
+
+Le script compare les configurations du moteur sur un jeu de validation
+(`data/processed/val_grid.csv`), retient la meilleure NDCG@5, l'évalue une seule
+fois sur le test et renvoie 0 (seuil atteint), 1 (seuil non atteint) ou 2
+(configuration ou grille invalide). Les preuves sont dans `models/` (référence
+`none`, reproductible par la CI) et `reports/` (comparaison Qwen3, export des
+runs). La configuration retenue n'est pas adoptée automatiquement en production.
+
+- interface MLflow :
+  `.venv-mlops/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db`
+- documentation détaillée : `docs/mlops.md`

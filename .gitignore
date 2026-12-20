@@ -1,6 +1,7 @@
 # Environnements Python
 .venv/
 venv/
+.venv312/
 env/
 
 # Fichiers Python temporaires
@@ -8,11 +9,6 @@ __pycache__/
 *.py[cod]
 *.log
 .pytest_cache/
-.coverage
-.coverage.*
-coverage.xml
-htmlcov/
-junit.xml
 .ruff_cache/
 
 # Construction et environnements de validation locaux
@@ -37,11 +33,17 @@ Thumbs.db
 data/raw/esco/
 
 # Rapports générés par les tests
+.coverage
+.coverage.*
 coverage.xml
+htmlcov/
 junit.xml
 pytest-report.xml
-.coverage
-htmlcov/
 
 # Résultats locaux des tests JMeter
 performance/results/
+
+# MLflow (stockage local de suivi : scripts/train_and_select.py)
+mlflow.db
+mlruns/
+mlartifacts/

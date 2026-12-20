@@ -42,6 +42,9 @@ frontend = [
 # Embeddings (P2) : installe aussi PyTorch (plusieurs centaines de Mo).
 nlp = ["sentence-transformers>=3.0", "transformers>=4.51"]
 
+# MLOps : suivi des expériences et sélection du modèle, hors production.
+mlops = ["mlflow==3.18.2"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
