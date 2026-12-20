@@ -187,6 +187,13 @@ déclencheurs automatiques ne comprennent pas cette branche. Les résultats
 locaux ci-dessus ne sont donc pas présentés comme des validations GitHub
 Actions.
 
+La PR \#13 d'Imane vers la branche qualité est ouverte, avec un statut de
+vérification \texttt{pending}. Elle ne modifie que les paramètres
+d'identification du projet SonarCloud. Elle n'est ni fusionnée ni incluse dans la
+branche testée et ne fournit pas le secret \texttt{SONAR\_TOKEN} ou la variable
+\texttt{SONAR\_HOST\_URL}. La config proposée doit être revue avant la PR de
+consolidation du monitoring pour éviter de perdre ce changement.
+
 \chapter{Intégration et preuves Prometheus/Grafana}
 
 \section{Architecture}
@@ -310,7 +317,8 @@ aucune modification de l'archive.
         et du jeton Sonar requis. Les variables attendues sont
         \texttt{SONAR\_HOST\_URL} et \texttt{SONAR\_TOKEN} ; les configurer puis
         relancer le workflow pour obtenir une analyse et un verdict Quality
-        Gate.
+        Gate. La PR \#13 propose une clé de projet et une organisation SonarCloud,
+        mais reste ouverte sans checks et ne remplace pas ces paramètres.
   \item \textbf{Windows :} Smart App Control n'a pas été désactivé. L'équipe
         IT doit valider Psycopg dans un environnement Windows autorisé.
   \item \textbf{Déploiement :} \texttt{AZURE\_DEPLOY\_ENABLED=false} reste la
@@ -344,7 +352,7 @@ externes prioritaires.
 
 La version finale de ce document a été compilée localement avec \texttt{latexmk}
 et les options \texttt{-pdf}, \texttt{-interaction=nonstopmode} et
-\texttt{-halt-on-error}. Le PDF produit compte 12 pages. Le
+\texttt{-halt-on-error}. Le PDF produit compte 13 pages. Le
 \href{docs/evidence/monitoring-integration/final-latex-validation.txt}{journal
 de compilation} est conservé dans le dossier des preuves.
 

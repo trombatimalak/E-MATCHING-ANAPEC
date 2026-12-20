@@ -242,6 +242,13 @@ aucun nouveau run n'a été déclenché. Détails :
 
 Les variables externes `SONAR_HOST_URL` et `SONAR_TOKEN` manquaient dans ces
 runs ; aucune Quality Gate n'est donc revendiquée pour la version intégrée.
+La PR #13 d'Imane, `feature/sonarcloud-ci` (`a65ba90`) vers
+`integration/cicd-quality-mlops`, est ouverte avec un statut de vérification
+`pending` et zéro check reçu au moment de la consultation. Son diff ne modifie
+que `sonar.projectKey` et `sonar.organization` dans
+`sonar-project.properties`. Elle ne fournit ni `SONAR_HOST_URL` ni le secret
+`SONAR_TOKEN` (la première est une variable de dépôt, le second un secret) et
+n'est pas incluse dans le commit testé ou dans la branche dédiée.
 La PR #11 pointe toujours de `integration/cicd-quality-mlops` à `main`, et la
 PR #12 pointe de `feature/monitoring` à `main`. La voie prudente est une PR de
 `integration/cicd-quality-mlops-monitoring` vers
@@ -250,10 +257,13 @@ PR #11. Cette étape intermédiaire n'a pas été créée ici, les outils GitHub
 disponibles ne fournissant pas l'action de création de PR. Les branches
 `feature/db-schema` et `feature/frontend-react-vite` et leurs PR restent
 distinctes ; aucun changement n'a été fait sur `main` ou `feature/monitoring`.
+Pour ne pas perdre la configuration Sonar proposée par la PR #13, la faire
+examiner et intégrer à la branche qualité avant de créer cette PR intermédiaire,
+ou résoudre proprement son éventuel conflit lors de la revue.
 
 Le quota App Service F1 institutionnel documenté à zéro bloque toujours la
 création de l'instance Azure. Aucun déploiement distant n'a été tenté. Les
 preuves de cette revalidation sont également synthétisées dans
 `final-monitoring-verification.txt`. Le rapport LaTeX actualisé a été
 recompilé avec `latexmk -pdf -interaction=nonstopmode -halt-on-error` ; le PDF
-fait 12 pages. Le journal est `final-latex-validation.txt`.
+fait 13 pages. Le journal est `final-latex-validation.txt`.

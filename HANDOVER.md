@@ -1100,7 +1100,9 @@ aucun code de l'API ni workflow n'a été changé dans cette passe.
 - PR #11 pointe toujours de `integration/cicd-quality-mlops` (`35c42ff`) vers
   `main`; PR #12 garde `feature/monitoring` comme tête vers `main`. PR #3
   (schéma DB), #9 (qualité/performance) et #10 (frontend) restent ouvertes
-  séparément.
+  séparément. La PR #13 d'Imane (`feature/sonarcloud-ci` à `a65ba90`) est
+  également ouverte vers `integration/cicd-quality-mlops`; elle ne modifie que
+  `sonar-project.properties` et attend ses vérifications.
 - Stratégie de consolidation recommandée : PR de la branche dédiée vers
   `integration/cicd-quality-mlops`, revue avant mise à jour de la tête de la
   PR #11. Cette PR intermédiaire n'a pas été créée ni fusionnée dans cette
@@ -1175,10 +1177,16 @@ aucun dispatch n'a donc été effectué.
 - Run #6 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50679111683
 - PR #11 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/11
 - PR #12 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/12
+- PR #13 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/13
 
 Actions manuelles restantes : configurer les paramètres SonarQube via le
 gestionnaire de secrets/variables puis déclencher le workflow sur la branche
-dédiée. Les outils GitHub de cette session ne proposaient ni dispatch
+dédiée. La PR #13 ne change que `sonar.projectKey` et `sonar.organization` ;
+elle est ouverte et n'a aucun statut de vérification réussi. Les variables
+`SONAR_HOST_URL` et `SONAR_TOKEN` restent requises. Faire examiner cette PR,
+puis intégrer les modifications de base avant la PR intermédiaire de
+monitoring, afin que la consolidation ne les écrase pas. Les outils GitHub de
+cette session ne proposaient ni dispatch
 Actions ni création de PR ; il reste à ouvrir la PR intermédiaire vers la
 branche qualité et à la faire examiner avant toute mise à jour de la PR #11.
 Obtenir l'attribution de quota App Service auprès de l'institution avant tout
@@ -1190,5 +1198,5 @@ reste à confirmer avec cette grille.
 Le détail des commandes et fichiers de preuve est dans
 `docs/evidence/monitoring-integration/phase-2.md`. Le rapport LaTeX et la
 présentation ont été mis à jour avec les résultats finaux réels. Le rapport a
-été recompilé en PDF local de 12 pages ; `final-latex-validation.txt` conserve
+été recompilé en PDF local de 13 pages ; `final-latex-validation.txt` conserve
 le journal de cette compilation.
