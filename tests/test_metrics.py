@@ -14,8 +14,9 @@ def test_metrics_endpoint_is_exposed():
 
 
 def test_http_metrics_are_collected():
-    client.get("/docs")
-    assert 'handler="/docs"' in client.get("/metrics").text
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert 'handler="/health"' in client.get("/metrics").text
 
 
 def test_unknown_paths_do_not_create_labels():

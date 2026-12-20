@@ -1,0 +1,7 @@
+{
+  "scrapeUrl": "http://host.docker.internal:8000/metrics",
+  "health": "up",
+  "lastScrape": "2026-12-20T22:19:17.007140748Z",
+  "lastError": "",
+  "job": "ematching-api"
+}

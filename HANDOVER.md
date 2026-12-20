@@ -919,3 +919,71 @@ Les PR ont ensuite été créées manuellement et fusionnées dans cet ordre :
 
 - PR #4 `feature/backend-api-v1`, commit de fusion `9cd78f6` ;
 - PR #5 `feature/db-schema-validation`, commit de fusion `ed0830b`.
+
+## Phase 14 — Intégration du monitoring (phase 1)
+
+Branche de travail locale : `integration/cicd-quality-mlops-monitoring`, créée
+depuis `integration/cicd-quality-mlops` au commit `35c42ff`. La dernière
+référence distante a été récupérée avec `git fetch --prune origin`.
+`origin/feature/monitoring` était au commit `f8b9ab5`, basé sur `d011339`.
+La fusion normale sans conflit est le commit `2ac3c52`. Les branches `main`,
+`integration/cicd-quality-mlops` et `feature/monitoring` n'ont pas été
+modifiées.
+
+### Cause et correction des dépendances
+
+La collecte initiale des tests de monitoring échouait explicitement avec
+`ModuleNotFoundError: No module named 'psutil'`. `metrics.py` importe
+`psutil` et `prometheus_client` au niveau module ; l'application les importe
+au démarrage. Aucun n'était déclaré dans le manifeste principal ni dans les
+verrous, donc le conteneur de production ne pouvait pas charger le module.
+
+Ajouts dans `pyproject.toml` :
+
+- `prometheus-client==0.27.0` pour l'exposition `/metrics` ;
+- `psutil==7.2.2` pour la mesure mémoire du processus.
+
+`requirements.txt`, `requirements-dev.txt` et `requirements-mlops.txt` ont été
+régénérés sous Python 3.11.16 avec pip-tools 7.5.2. Les versions déjà validées,
+notamment celles de Psycopg, n'ont pas été modifiées.
+
+Psycopg reste `psycopg[binary]==3.3.10`. La variante binaire fournit des roues
+Python 3.11 Windows x64 et Linux manylinux x86_64 et n'exige pas `libpq`
+système. Elle a été chargée avec l'implémentation `binary` dans le conteneur
+Linux. Le blocage Smart App Control signalé sur Windows n'a pas été reproduit
+sur cette machine macOS ; aucune protection n'a été désactivée ou contournée.
+Une validation autorisée par l'équipe IT reste nécessaire pour Windows.
+
+### Validation ciblée réellement exécutée
+
+- Compose a d'abord refusé les montages depuis `Desktop`
+  (`operation not permitted`). La copie de la configuration de test sous
+  `/tmp/ematching-monitoring-validation/` a permis de démarrer la stack avec un
+  nom de projet Docker isolé. Aucun conteneur appartenant à un autre projet
+  n'a été arrêté.
+- API dans un conteneur Linux/Python 3.11.16 : installation depuis le manifeste
+  corrigé, démarrage Uvicorn et `pip check` réussis.
+- Smoke tests avec données fictives : `/health`, `/ready`, `/docs` et
+  `/api/v1/matching/predict` réussis ; trois recommandations retournées.
+- `GET /metrics` : 200, exposition valide, compteur de matching incrémenté.
+- Prometheus : `ematching-api` est **UP** sur
+  `http://host.docker.internal:8000/metrics`. La requête PromQL
+  `ematching_matchings_total{engine="rule-semantic-v2"}` a retourné `1`.
+- Tests ciblés `tests/test_metrics.py` et `tests/test_api.py` : 30 réussis.
+  `pip check`, Ruff ciblé et Black ciblé réussis. Une dépréciation de
+  Starlette TestClient/httpx demeure sans lien avec cette modification.
+- Le test initial attendait `/docs` comme label de route ; les métriques
+  classent ce chemin spécial `unmatched`. Le test est maintenant fondé sur
+  `/health`, route d'API stable.
+- Grafana `/api/health` répond avec `database: ok`, mais la requête de métriques
+  via Grafana et le dashboard ne sont pas encore validés.
+
+Les commandes, extraits de sortie et preuves machine sont conservés dans
+`docs/evidence/monitoring-integration/phase-1.md`. Les validations complètes
+JMeter, MLflow, Grafana, le package Azure et son SHA-256, GitHub Actions, ainsi
+que le rapport `docs/rapport_integration_monitoring.tex`, sont reportés à la
+phase 2 sur instruction de l'équipe. Aucun package Azure ni déploiement n'a
+été effectué dans cette phase.
+
+Prochaine tâche : phase 2 des validations reportées, puis compléter les
+preuves Grafana et le rapport LaTeX avant toute publication de la branche.

@@ -216,6 +216,8 @@ pluggy==1.7.0
     #   pytest-cov
 prettytable==3.19.0
     # via skops
+prometheus-client==0.27.0
+    # via ematching-anapec (pyproject.toml)
 propcache==0.5.4
     # via
     #   aiohttp
@@ -226,6 +228,8 @@ protobuf==7.37.1
     #   mlflow-skinny
     #   mlflow-tracing
     #   opentelemetry-proto
+psutil==7.2.2
+    # via ematching-anapec (pyproject.toml)
 psycopg==3.3.10
     # via ematching-anapec (pyproject.toml)
 psycopg-binary==3.3.10
