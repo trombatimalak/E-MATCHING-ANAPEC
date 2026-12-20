@@ -20,3 +20,20 @@ Dans un second terminal :
 - Swagger FastAPI : `http://127.0.0.1:8000/docs`
 - Frontend Streamlit : `http://localhost:8501`
 - documentation détaillée : `docs/frontend.md`
+
+## MLOps : sélection de configuration (MLflow)
+
+```bash
+.venv/bin/python -m pip install mlflow          # outil local, hors production
+python scripts/train_and_select.py --models none
+```
+
+Le script compare les configurations du moteur sur un jeu de validation
+(`data/processed/val_grid.csv`), retient la meilleure NDCG@5, l'évalue une seule
+fois sur le test et renvoie 0 (seuil atteint), 1 (seuil non atteint) ou 2
+(configuration ou grille invalide). Les preuves sont dans `models/` (référence
+`none`, reproductible par la CI) et `reports/` (comparaison Qwen3, export des
+runs). La configuration retenue n'est pas adoptée automatiquement en production.
+
+- interface MLflow : `mlflow ui --backend-store-uri sqlite:///mlflow.db`
+- documentation détaillée : `docs/mlops.md`

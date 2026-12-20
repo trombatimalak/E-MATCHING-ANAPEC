@@ -23,46 +23,23 @@ Usage :
 """
 
 import argparse
-import time
 
-import numpy as np
 import pandas as pd
 
 from ematching.data import PROCESSED_DIR
 from ematching.embeddings import DEFAULT_MODEL
-from ematching.evaluation import RELEVANT, evaluate_rankings
-from ematching.features import FORBIDDEN
 from ematching.matching.semantic import SemanticEngine, load_weights
+from ematching.model_selection import evaluate_engine, load_grid, max_precision_at_k
 from tune_weights import learned_path
 
 
 def load_test_data():
-    grid = pd.read_csv(PROCESSED_DIR / "test_grid.csv")
-    profiles = pd.read_csv(PROCESSED_DIR / "profiles.csv").drop(
-        columns=list(FORBIDDEN), errors="ignore"
+    grid = load_grid(
+        pd.read_csv(PROCESSED_DIR / "test_grid.csv"),
+        pd.read_csv(PROCESSED_DIR / "profiles.csv"),
+        pd.read_csv(PROCESSED_DIR / "offers.csv"),
     )
-    offers = pd.read_csv(PROCESSED_DIR / "offers.csv").drop(
-        columns=list(FORBIDDEN), errors="ignore"
-    )
-    profiles = profiles[profiles["profile_id"].isin(grid["profile_id"])]
-    offers = offers[offers["offer_id"].isin(grid["offer_id"])]
-    labels = {
-        (p, o): label
-        for p, o, label in zip(
-            grid["profile_id"], grid["offer_id"], grid["silver_label"]
-        )
-    }
-    return profiles.to_dict("records"), offers.to_dict("records"), labels
-
-
-def run(engine, profiles, offers, labels) -> tuple[dict, float]:
-    """Mesures moyennes et temps moyen (secondes) pour classer un profil."""
-    rankings, start = [], time.perf_counter()
-    for profile in profiles:
-        results = engine.rank(profile, offers, k=len(offers))  # classement complet
-        rankings.append([labels[(profile["profile_id"], r.offer_id)] for r in results])
-    seconds = (time.perf_counter() - start) / len(profiles)
-    return evaluate_rankings(rankings), seconds
+    return grid.profiles, grid.offers, grid.labels
 
 
 def show_example(engine, profile_id, profiles, offers, labels) -> None:
@@ -133,11 +110,7 @@ def main() -> None:
             engines.append((f"{label} ({config})", engine))
 
     # Meilleure Precision@5 possible : peu de profils ont 5 offres pertinentes.
-    n_relevant = [
-        sum(labels[(p["profile_id"], o["offer_id"])] == RELEVANT for o in offers)
-        for p in profiles
-    ]
-    ceiling = np.mean([min(n, 5) / 5 for n in n_relevant])
+    ceiling = max_precision_at_k(profiles, offers, labels)
     print(
         f"{len(profiles)} profils x {len(offers)} offres de test ; "
         f"P@5 maximale possible = {ceiling:.3f}\n"
@@ -146,7 +119,7 @@ def main() -> None:
         f"{'moteur':28} {'P@5':>6} {'R@5':>6} {'MRR':>6} {'NDCG@5':>7} {'s/profil':>9}"
     )
     for name, engine in engines:
-        scores, seconds = run(engine, profiles, offers, labels)
+        scores, seconds = evaluate_engine(engine, profiles, offers, labels)
         print(
             f"{name:28} {scores['P@5']:6.3f} {scores['R@5']:6.3f} "
             f"{scores['MRR']:6.3f} {scores['NDCG@5']:7.3f} {seconds:9.3f}"

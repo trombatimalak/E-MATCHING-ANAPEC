@@ -18,8 +18,9 @@ import pandas as pd
 from ematching.data import PROCESSED_DIR, PROJECT_ROOT
 from ematching.embeddings import DEFAULT_MODEL
 from ematching.features import FORBIDDEN
-from ematching.matching.ml_ranker import learn_weights, save_weights
-from ematching.matching.semantic import RELEVANCE_CRITERIA, SemanticEngine
+from ematching.matching.ml_ranker import save_weights
+from ematching.matching.semantic import SemanticEngine
+from ematching.model_selection import learn_relevance_weights
 
 
 def learned_path(model: str):
@@ -54,18 +55,11 @@ def main() -> None:
 
     # Seulement les critères de pertinence métier : le contexte (ville, niveau,
     # diplôme, contrat) est réglé à part (config/business_rules.toml), car les
-    # labels disponibles l'ignorent.
-    parts = [
-        {
-            name: value
-            for name, value in engine.score(profiles[p], offers[o]).parts.items()
-            if name in RELEVANCE_CRITERIA
-        }
-        for p, o in zip(pairs["profile_id"], pairs["offer_id"])
-    ]
-    result = learn_weights(parts, pairs["silver_label"].tolist())
+    # labels disponibles l'ignorent (voir model_selection.learn_relevance_weights).
+    result = learn_relevance_weights(engine, pairs, profiles, offers)
+    n_pairs = result["n_pairs"]
 
-    print(f"{len(parts)} paires d'entraînement, modèle : {args.model}\n")
+    print(f"{n_pairs} paires d'entraînement, modèle : {args.model}\n")
     print(f"{'critère':14} {'coefficient':>12} {'pondération':>12}")
     for name, coefficient in result["coefficients"].items():
         print(f"{name:14} {coefficient:12.3f} {result['weights'][name]:12.3f}")
@@ -73,7 +67,7 @@ def main() -> None:
     save_weights(
         result["weights"],
         path,
-        f"Régression logistique sur {len(parts)} paires d'entraînement, "
+        f"Régression logistique sur {n_pairs} paires d'entraînement, "
         f"labels provisoires, modèle {args.model}.",
     )
     print(f"\nPondérations écrites dans {path.relative_to(PROJECT_ROOT)}")

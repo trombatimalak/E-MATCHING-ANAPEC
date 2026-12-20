@@ -1,0 +1,72 @@
+{
+  "name": "hybride qwen3-0.6b a priori alpha=0.3",
+  "engine": "hybride",
+  "model": "qwen3-0.6b",
+  "weights_kind": "a priori",
+  "weights": {
+    "skills": 0.45,
+    "semantic": 0.2,
+    "experience": 0.15,
+    "education": 0.1,
+    "location": 0.05,
+    "nice_to_have": 0.05
+  },
+  "context_strength": 0.3,
+  "context_strength_source": "config/business_rules.toml",
+  "informative_context_strengths": [
+    0.0
+  ],
+  "context_weights": {
+    "location": 0.4,
+    "level": 0.4,
+    "education": 0.2,
+    "contract": 0.4
+  },
+  "skill_threshold": 0.7,
+  "weights_file": "selected_weights.toml",
+  "selection_metric": "NDCG@5",
+  "tie_break": "ordre de déclaration des configurations",
+  "ties": [
+    "hybride qwen3-0.6b a priori alpha=0.3"
+  ],
+  "validation": {
+    "metrics": {
+      "P@5": 0.42857142857142855,
+      "R@5": 0.7224157955865274,
+      "MRR": 0.8152777777777778,
+      "NDCG@5": 0.760777186879829
+    },
+    "seconds_per_profile": 1.980271628569989,
+    "max_P@5": 0.6333333333333334,
+    "n_profiles": 42,
+    "n_offers": 102
+  },
+  "test": {
+    "metrics": {
+      "P@5": 0.23333333333333334,
+      "R@5": 0.8964285714285715,
+      "MRR": 0.6160609857978279,
+      "NDCG@5": 0.6899851861978159
+    },
+    "seconds_per_profile": 1.121820912220412,
+    "max_P@5": 0.27111111111111114,
+    "n_profiles": 90,
+    "n_offers": 48
+  },
+  "test_thresholds": {
+    "NDCG@5": 0.6
+  },
+  "threshold_passed": true,
+  "threshold_reasons": [],
+  "training": null,
+  "data_sha256": {
+    "val_grid.csv": "e6f25f4b90d91c629aea66f3438a832a479c87c53fd38ec542858848c0c4b720",
+    "test_grid.csv": "da8fe8742fe2a5e3d395d798db35dc8f574c31d51a2b5284a675eaa5e51c61df",
+    "pairs.csv": "6c42e3e7830a3c0a324a8b59c2d29cfefb57976b6053b1e5a651dde8e2f02637"
+  },
+  "git_commit": "d0113398f12e2e9087f275b321a5cedd7a8e3766",
+  "git_dirty": true,
+  "date": "2026-12-20T17:12:45+00:00",
+  "status": "proposition : non adoptée automatiquement (config/matching.toml, Recommender et API inchangés) ; seuils à faire approuver",
+  "note": "indice de correspondance mesuré sur labels provisoires, pas une probabilité d'embauche"
+}

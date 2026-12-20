@@ -486,6 +486,155 @@ Prochaine tâche recommandée : rejouer avec Qwen3 la validation des
 recommandations et le cas de la comptable de Fès, puis faire valider les poids
 de contexte par l'équipe avant toute fusion officielle.
 
+## Phase 9 — MLOps / MLflow
+
+Branche : `feature/mlops-mlflow`, créée depuis `main` au commit `d011339`.
+Livraison : travail commité sur `feature/mlops-mlflow` le 20 décembre 2026,
+push à faire par Soukaina ; la PR vers `main` est à ouvrir, sans fusion
+automatique, après l'ajout par Safia de l'extra `mlops` et du job CI.
+Responsable : partie Machine Learning et MLOps. Documentation détaillée :
+`docs/mlops.md`.
+
+Travail réalisé :
+
+- `scripts/build_validation_grid.py` : jeu de validation `data/processed/val_grid.csv`,
+  20 % des profils train (42/210, graine 42, stratifié par métier visé) croisés
+  avec les 102 offres train ; réutilise `assign_split` et `silver_label` de
+  `build_pairs.py`. `pairs.csv` et `test_grid.csv` non régénérés (sha256
+  identiques avant et après) ;
+- `scripts/build_pairs.py` : `assign_split` accepte `share` et `held_out`
+  (valeurs par défaut inchangées ; le tirage par défaut redonne exactement les
+  splits de `pairs.csv`) ;
+- `src/ematching/model_selection.py` (sans MLflow, FastAPI ni PostgreSQL) :
+  `load_grid`, `validate_grid`, `evaluate_engine` (ex-`run()` de
+  `evaluate_matching.py`), `max_precision_at_k`, `learn_relevance_weights`
+  (avec exclusion de profils), `select_best` (égalité : ordre de déclaration),
+  `check_threshold`, `load_validation_config` (refuse les métriques inconnues) ;
+- `scripts/evaluate_matching.py` et `scripts/tune_weights.py` importent ces
+  fonctions ; sorties identiques avant et après (vérifié par `diff`) ;
+- `ml_ranker.save_weights` : paramètre optionnel `title` (en-tête par défaut
+  inchangé) ;
+- `config/validation.toml` : sélection sur NDCG@5 en validation, seuil
+  NDCG@5 ≥ 0,60 sur le test (**proposition à faire approuver par le
+  professeur**) ;
+- `scripts/train_and_select.py` : configurations comparées à l'α de production
+  (`config/business_rules.toml`), runs informatifs pour les autres α (jamais
+  retenus), poids appris sur le train **sans les 251 paires des profils de
+  validation** (1 003 paires), un run MLflow par configuration, une seule
+  évaluation sur le test (run `final_test`), codes de sortie 0 / 1 / 2 alignés
+  sur `performance/check_results.py`, sorties `selected_config.json`,
+  `metrics.json` et `selected_weights.toml` ; MLflow importé seulement dans
+  `MlflowTracker`, option `--no-mlflow` ;
+- `scripts/evaluate_gold.py` : option `--mlflow` (désactivée par défaut,
+  affichage identique avec et sans l'option) ; un run `gold_100` par
+  configuration ;
+- `scripts/export_mlflow_runs.py` : export des runs dans
+  `reports/mlflow_runs.csv` ;
+- `tests/test_model_selection.py` : 30 tests sans Qwen, PyTorch, réseau ni
+  MLflow (faux tracker injecté, sorties dans `tmp_path`) ; un seul test utilise
+  le vrai MLflow et est ignoré s'il n'est pas installé ;
+- `.gitignore` : `mlflow.db`, `mlruns/`, `mlartifacts/` ;
+- versionnés comme preuves : `models/` (référence `none`, reproductible par la
+  CI), `reports/qwen3/` (comparaison none / Qwen3), `reports/mlflow_runs.csv` ;
+- `docs/mlops.md` et section MLOps du `README.md`.
+
+Aucun changement de `config/matching.toml`, `config/business_rules.toml`,
+`config/matching_learned_*.toml`, du `Recommender`, de l'API, de
+`pyproject.toml`, des workflows ni des fichiers `requirements*.txt`.
+
+Validations exécutées le 20 décembre 2026 (poste Windows, Python 3.14.2,
+MLflow 3.18.2 installé dans le `.venv` local seulement, torch 2.15.0+cpu) :
+
+- MLflow : le stockage par fichier (`./mlruns`) est refusé par MLflow 3.18 ;
+  stockage retenu `sqlite:///mlflow.db`, artefacts dans `mlruns/` ;
+- `train_and_select.py --models none --context-strengths 0` : validation
+  (42 profils × 102 offres, P@5 maximale possible 0,633) — recouvrement α=0,3
+  NDCG@5 0,717 ; règles a priori α=0,3 **0,746** ; règles apprises α=0,3
+  0,691 ; runs informatifs α=0 : 0,720 / 0,756 / 0,748. Retenue : règles a
+  priori, α=0,3. Test : P@5 0,229, R@5 0,871, MRR 0,623, NDCG@5 0,656 ;
+  **code de sortie 0** ;
+- échec volontaire (seuil NDCG@5 0,99, sorties temporaires) :
+  `NDCG@5 = 0.656 < seuil minimal 0.99`, **code de sortie 1**, `models/`
+  inchangé ;
+- code de sortie 2 vérifié par les tests (configuration absente, TOML
+  invalide, métrique inconnue, grille absente, incomplète, label ou colonne
+  invalide, validation = test) ;
+- le code final reproduit `models/` à l'identique (hors date, git et temps) ;
+- `train_and_select.py --models none qwen3-0.6b --context-strengths 0
+  --output-dir reports/qwen3` (572 s) : Qwen3 a priori α=0,3 NDCG@5
+  validation 0,761 (≈ 1,98 s/profil) contre 0,746 pour les règles a priori
+  (≈ 0,003 s/profil) ; Qwen3 appris 0,656. Retenue : Qwen3 a priori. Test :
+  P@5 0,233, R@5 0,896, MRR 0,616, NDCG@5 0,690, identiques à P2 ; code 0 ;
+- `evaluate_gold.py --mlflow` puis `--models qwen3-0.6b --mlflow` : règles sans
+  contexte Spearman 0,397, règles + contexte 0,374, recouvrement 0,464 ;
+  Qwen3 a priori 0,512, + contexte 0,460, appris 0,408, appris + contexte
+  0,344 ; chiffres Qwen3 identiques à P2 ;
+- `pip install -e ".[nlp]"` : 6,8 s, sans téléchargement (torch et le modèle
+  Qwen3 étaient déjà présents) ; durée d'un téléchargement non mesurée ;
+- pytest : 153 tests réussis et 3 ignorés (Streamlit absent de ce `.venv`,
+  2 intégrations PostgreSQL) ; simulation sans MLflow : 152 réussis,
+  4 ignorés ;
+- Ruff réussi (y compris `--target-version py311`) ; Black : 60 fichiers
+  conformes ; dataset : 300 profils, 150 offres, 1 742 paires, aucun
+  problème ; `git diff --check` réussi.
+- Python 3.12.15 (environnement temporaire `.venv312`, ignoré par git et
+  supprimé après le test, avec `-e ".[dev]"`, scipy et `mlflow==3.18.2`) :
+  pytest 153 réussis et 3 ignorés (le test du vrai MLflow passe) ;
+  `train_and_select.py --models none --no-mlflow` vers un dossier temporaire : même configuration retenue
+  et mêmes métriques que `models/` (NDCG@5 validation 0,746, test 0,656),
+  **code de sortie 0**, `models/` inchangé.
+
+Cas `cv_03_comptable.pdf` (comptable, 5 ans, Fès) avec Qwen3, vrai
+`Recommender`, poids a priori, α = 0,3 — **le résultat de P2 n'est pas
+reproduit** :
+
+- sans préférence de contrat : 1. assistant comptable — Agadir, Intérim
+  (0,47) ; 2. comptable — Agadir, Stage (0,46) ; 3. assistant comptable —
+  Marrakech, CDI (0,46) ; 4. expert-comptable — Fès, CDD (0,43) ;
+  5. comptable — Tanger, CDI (0,41) ;
+- hypothèse testée : le résultat de P2 aurait été obtenu avec une préférence de
+  contrat. Avec `contract_preference="CDI|CDD"` ajouté au profil extrait
+  (`recommend_profile`) : 1. assistant comptable — Marrakech, CDI (0,50) ;
+  2. assistant comptable — Agadir, Intérim (0,46) ; 3. comptable — Agadir,
+  Stage (0,45) ; 4. comptable — Tanger, CDI (0,45) ; 5. expert-comptable —
+  Fès, CDD (0,43). **Hypothèse non confirmée** ;
+- l'expert-comptable de Fès a un contexte parfait (1,00) mais une pertinence
+  de 0,43 (1 compétence requise sur 6 reconnue) ;
+- le calcul du score n'a pas changé depuis le commit P2 `0fcb07f` (seuls des
+  commentaires et le formatage diffèrent dans `semantic.py`, `features.py` et
+  `prediction.py`). Le commentaire de `config/business_rules.toml` indique
+  qu'il faut α ≥ 0,6 pour qu'un senior de Fès ne reçoive plus d'abord un
+  poste d'assistant à Agadir. Aucune correction n'a été faite (hors périmètre
+  MLOps).
+
+Composants simulés ou temporaires : les tests utilisent un faux tracker MLflow ;
+la vérification du cas de Fès a utilisé un script temporaire hors dépôt ;
+`mlflow.db` et `mlruns/` sont locaux et non versionnés.
+
+Limites et décisions ouvertes :
+
+- seuil NDCG@5 ≥ 0,60 à faire approuver par le professeur ;
+- choix none / Qwen3 pour la production : décision d'équipe.
+  `docs/azure_deployment.md` (Safia) indique que `EMATCHING_MODEL=none` n'est
+  pas définitif ; Qwen3 gagne +0,015 de NDCG@5 en validation (42 profils), est
+  de l'ordre de 700 fois plus lent, et torch est exclu de l'image de production
+  actuelle ;
+- α et les poids de contexte restent des décisions métier : les labels
+  provisoires ignorent le contexte ;
+- les offres de validation sont des offres train (pas de fuite de profil, mais
+  validation non indépendante côté offres) ;
+- dépendance `mlflow` à transmettre à Safia (extra `mlops`, verrou séparé,
+  jamais dans `requirements.txt`) ; validé en Python 3.12 et 3.14, mais pas
+  en Python 3.11, la version de la CI (aucun interpréteur 3.11 sur le poste) ;
+- `git fetch` a échoué (certificat SSL) : les branches d'Imane et de Safia ont
+  été lues dans les références distantes locales (`feature/cicd-azure` au
+  commit `f870f63`, `feature/quality-performance` au commit `1f0609e`) ;
+- le cas de la comptable de Fès est à revoir avec Malak.
+
+Prochaine tâche recommandée : faire valider le seuil par le professeur, puis
+transmettre à Safia l'extra `mlops` et le job CI `model-selection` décrits dans
+`docs/mlops.md` ; en parallèle, revoir avec Malak le cas de Fès et la valeur de α.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :

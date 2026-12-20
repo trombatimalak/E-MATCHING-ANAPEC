@@ -1,6 +1,7 @@
 # Environnements Python
 .venv/
 venv/
+.venv312/
 env/
 
 # Fichiers Python temporaires
@@ -25,3 +26,8 @@ Thumbs.db
 
 *.egg-info/
 data/raw/esco/
+
+# MLflow (stockage local de suivi : scripts/train_and_select.py)
+mlflow.db
+mlruns/
+mlartifacts/

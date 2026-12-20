@@ -1,0 +1,196 @@
+{
+  "selection_metric": "NDCG@5",
+  "validation": [
+    {
+      "name": "recouvrement alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "recouvrement alpha=0.3",
+        "engine": "recouvrement",
+        "model": "none",
+        "weights_kind": "recouvrement",
+        "weights": "{\"skills\": 1.0}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 1.0
+      },
+      "metrics": {
+        "P@5": 0.40476190476190477,
+        "R@5": 0.6581881533101045,
+        "MRR": 0.7559126984126985,
+        "NDCG@5": 0.7171294642644204
+      },
+      "seconds_per_profile": 0.00196400952214996
+    },
+    {
+      "name": "règles a priori alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "règles a priori alpha=0.3",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "a priori",
+        "weights": "{\"education\": 0.1, \"experience\": 0.15, \"location\": 0.05, \"nice_to_have\": 0.05, \"semantic\": 0.2, \"skills\": 0.45}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 0.45,
+        "w_semantic": 0.2,
+        "w_experience": 0.15,
+        "w_education": 0.1,
+        "w_location": 0.05,
+        "w_nice_to_have": 0.05
+      },
+      "metrics": {
+        "P@5": 0.4238095238095238,
+        "R@5": 0.7110336817653891,
+        "MRR": 0.8208049886621315,
+        "NDCG@5": 0.7458831345329122
+      },
+      "seconds_per_profile": 0.0026762952385026785
+    },
+    {
+      "name": "règles appris alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "règles appris alpha=0.3",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "appris",
+        "weights": "{\"experience\": 0.4157, \"nice_to_have\": 0.1705, \"skills\": 0.4137}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_experience": 0.4157,
+        "w_nice_to_have": 0.1705,
+        "w_skills": 0.4137
+      },
+      "metrics": {
+        "P@5": 0.4,
+        "R@5": 0.6789198606271777,
+        "MRR": 0.8045351473922903,
+        "NDCG@5": 0.6908582485964122
+      },
+      "seconds_per_profile": 0.002102526193041177
+    },
+    {
+      "name": "recouvrement alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "recouvrement alpha=0",
+        "engine": "recouvrement",
+        "model": "none",
+        "weights_kind": "recouvrement",
+        "weights": "{\"skills\": 1.0}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 1.0
+      },
+      "metrics": {
+        "P@5": 0.41904761904761906,
+        "R@5": 0.6988385598141695,
+        "MRR": 0.7557142857142857,
+        "NDCG@5": 0.7197352068695617
+      },
+      "seconds_per_profile": 0.001962419050479574
+    },
+    {
+      "name": "règles a priori alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "règles a priori alpha=0",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "a priori",
+        "weights": "{\"education\": 0.1, \"experience\": 0.15, \"location\": 0.05, \"nice_to_have\": 0.05, \"semantic\": 0.2, \"skills\": 0.45}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 0.45,
+        "w_semantic": 0.2,
+        "w_experience": 0.15,
+        "w_education": 0.1,
+        "w_location": 0.05,
+        "w_nice_to_have": 0.05
+      },
+      "metrics": {
+        "P@5": 0.4333333333333333,
+        "R@5": 0.7346109175377469,
+        "MRR": 0.8322649572649572,
+        "NDCG@5": 0.7556726077417042
+      },
+      "seconds_per_profile": 0.0020310904753083983
+    },
+    {
+      "name": "règles appris alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "règles appris alpha=0",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "appris",
+        "weights": "{\"experience\": 0.4157, \"nice_to_have\": 0.1705, \"skills\": 0.4137}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_experience": 0.4157,
+        "w_nice_to_have": 0.1705,
+        "w_skills": 0.4137
+      },
+      "metrics": {
+        "P@5": 0.4428571428571429,
+        "R@5": 0.7529036004645762,
+        "MRR": 0.856074481074481,
+        "NDCG@5": 0.7482403223215395
+      },
+      "seconds_per_profile": 0.002347330956365026
+    }
+  ],
+  "validation_max_P@5": 0.6333333333333334,
+  "training": {
+    "none": {
+      "n_pairs": 1003,
+      "n_excluded_validation_pairs": 251,
+      "coefficients": {
+        "experience": 5.454142887239592,
+        "nice_to_have": 2.237153762960098,
+        "skills": 5.427546124306579
+      }
+    }
+  },
+  "selected": "règles a priori alpha=0.3",
+  "ties": [
+    "règles a priori alpha=0.3"
+  ],
+  "test": {
+    "metrics": {
+      "P@5": 0.2288888888888889,
+      "R@5": 0.8714285714285714,
+      "MRR": 0.6228929349517585,
+      "NDCG@5": 0.6563313859184767
+    },
+    "seconds_per_profile": 0.0009985744435754087,
+    "max_P@5": 0.27111111111111114,
+    "n_profiles": 90,
+    "n_offers": 48
+  },
+  "test_thresholds": {
+    "NDCG@5": 0.6
+  },
+  "threshold_passed": true,
+  "threshold_reasons": []
+}

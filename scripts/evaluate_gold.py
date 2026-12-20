@@ -16,13 +16,19 @@ Les labels provisoires (silver) sont évalués comme un « moteur » de référe
 pondérations, avec d'autres labels), 25 du test : le résultat est aussi donné
 sur ces 25 paires.
 
+Option --mlflow (désactivée par défaut, affichage inchangé) : un run MLflow
+« gold_100 » par configuration (mêmes chiffres que le tableau), dans
+l'expérience ematching-gold du stockage local de scripts/train_and_select.py.
+
 Usage :
   python scripts/evaluate_gold.py                 # sans modèle d'embeddings
   python scripts/evaluate_gold.py --models qwen3-0.6b e5-small
+  python scripts/evaluate_gold.py --mlflow        # + suivi MLflow
 """
 
 import argparse
 import csv
+import json
 
 import numpy as np
 import pandas as pd
@@ -33,6 +39,8 @@ from ematching.data import PROCESSED_DIR, PROJECT_ROOT
 from ematching.features import FORBIDDEN
 from ematching.matching.semantic import SemanticEngine, load_weights
 from tune_weights import learned_path
+
+GOLD_EXPERIMENT = "ematching-gold"
 
 GOLD = PROJECT_ROOT / "data" / "annotations" / "gold_100.csv"
 N_BOOTSTRAP = 1000
@@ -81,6 +89,37 @@ def engine_scores(engine, pairs, profiles, offers) -> list[float]:
     ]
 
 
+def gold_run_params(name: str, engine, pairs: pd.DataFrame) -> dict:
+    """Paramètres d'un run MLflow gold_100 (configuration évaluée)."""
+    params = {
+        "configuration": name,
+        "dataset": "gold_100",
+        "n_pairs": len(pairs),
+        "n_test_pairs": int((pairs["split"] == "test").sum()),
+        "n_bootstrap": N_BOOTSTRAP,
+    }
+    if engine is not None:
+        params.update(
+            {
+                "model": getattr(engine.encoder, "name", "none"),
+                "weights": json.dumps(engine.weights, sort_keys=True),
+                "context_strength": engine.context_strength,
+                "skill_threshold": engine.skill_threshold,
+            }
+        )
+    return params
+
+
+def gold_run_metrics(m: dict, ci: dict, test_rho: float) -> dict:
+    """Mesures du tableau (noms acceptés par MLflow : ni « ≥ » ni « = »)."""
+    names = {"spearman": "spearman", "auc_1": "auc_ge_1", "auc_2": "auc_eq_2"}
+    metrics = {"spearman_test": test_rho}
+    for key, name in names.items():
+        metrics[name] = m[key]
+        metrics[f"{name}_ci95_low"], metrics[f"{name}_ci95_high"] = ci[key]
+    return {name: float(value) for name, value in metrics.items()}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Évaluation sur gold_100")
     parser.add_argument("--models", nargs="*", default=[], help="modèles d'embeddings")
@@ -89,7 +128,22 @@ def main() -> None:
         type=float,
         help="force du contexte (par défaut : config/business_rules.toml)",
     )
+    parser.add_argument(
+        "--mlflow",
+        action="store_true",
+        help="enregistre un run MLflow gold_100 par configuration",
+    )
+    parser.add_argument("--tracking-uri", help="défaut : sqlite:///mlflow.db")
+    parser.add_argument("--experiment-name", default=GOLD_EXPERIMENT)
     args = parser.parse_args()
+    tracker = None
+    if args.mlflow:
+        from train_and_select import DEFAULT_TRACKING_URI, MlflowTracker, git_state
+
+        uri = args.tracking_uri or DEFAULT_TRACKING_URI
+        artifacts = None if args.tracking_uri else PROJECT_ROOT / "mlruns"
+        tracker = MlflowTracker(uri, args.experiment_name, artifacts)
+        commit = str(git_state()["commit"])
 
     pairs = load_gold()
     drop = {"columns": list(FORBIDDEN), "errors": "ignore"}
@@ -146,6 +200,13 @@ def main() -> None:
             f"   {m['auc_1']:6.3f} [{ci['auc_1'][0]:.2f} ; {ci['auc_1'][1]:.2f}]"
             f" {m['auc_2']:6.3f} {test_rho:14.3f}"
         )
+        if tracker is not None:
+            tracker.log_run(
+                "gold_100",
+                gold_run_params(name, engine, pairs),
+                gold_run_metrics(m, ci, test_rho),
+                tags={"evaluation": "gold_100", "git_commit": commit},
+            )
 
 
 if __name__ == "__main__":
