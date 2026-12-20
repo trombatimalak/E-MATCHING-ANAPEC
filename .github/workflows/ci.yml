@@ -5,9 +5,10 @@ on:
     branches:
       - main
       - feature/cicd-azure
-  pull_request:
+    pull_request:
     branches:
       - main
+      - integration/cicd-quality-mlops
   workflow_dispatch:
 
 permissions:
