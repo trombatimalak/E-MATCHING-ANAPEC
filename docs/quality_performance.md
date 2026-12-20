@@ -37,7 +37,7 @@ Les tests PostgreSQL nécessitent une base de test configurée. Les tests du fro
 ### Rapports
 
 - `coverage.xml` : couverture au format XML.
-- `junit.xml` : résultats des tests au format JUnit.
+- `pytest-report.xml` : résultats des tests au format JUnit.
 - Les rapports sont générés localement et exclus de Git.
 
 ## 3. SonarQube
@@ -51,7 +51,21 @@ Quality Gate à configurer sur le serveur :
 - Aucune nouvelle vulnérabilité.
 - Duplication du nouveau code <= 3 %.
 
-Le Quality Gate n'a pas encore été exécuté sur un serveur SonarQube.
+Le workflow CI récupère `coverage.xml` et `pytest-report.xml`, exécute l'action
+officielle SonarQube avec l'historique Git complet et attend le Quality Gate.
+Une analyse rouge, inaccessible ou expirée bloque le packaging Azure.
+
+Configuration manuelle requise :
+
+- variable GitHub `SONAR_HOST_URL` avec une URL HTTPS accessible publiquement ;
+- secret GitHub `SONAR_TOKEN` ;
+- projet SonarQube `e-matching-anapec` ;
+- Quality Gate sur le nouveau code : couverture ≥ 80 %, bugs = 0,
+  vulnérabilités = 0, duplication ≤ 3 % ;
+- définition de la période de nouveau code et, si disponible dans l'édition du
+  serveur, intégration GitHub pour la décoration des pull requests.
+
+Le Quality Gate n'a pas encore été exécuté sur le serveur depuis cette branche.
 
 ## 4. Tests de performance JMeter
 
@@ -113,7 +127,7 @@ python -m black --check .
 ### Tests
 
 ```powershell
-python -m pytest -q --cov=ematching --cov-report=xml:coverage.xml --junitxml=junit.xml
+python -m pytest -q --cov=ematching --cov-report=xml:coverage.xml --junitxml=pytest-report.xml
 ```
 
 ### SonarQube
@@ -140,4 +154,3 @@ La commande JMeter doit être lancée uniquement contre une instance locale de t
 - Ajouter des tests frontend indépendants de la disponibilité réelle de l'API.
 - Exécuter et vérifier le Quality Gate sur SonarQube.
 - Conserver les rapports JTL/HTML et XML/JUnit comme artefacts CI/CD.
-```

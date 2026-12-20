@@ -7,27 +7,29 @@ explicitement égale à `true`.
 
 ## Architecture du pipeline
 
-Le workflow CI conserve ses trois validations obligatoires :
+Le workflow CI impose toutes les validations obligatoires :
 
 ```text
-quality ──┐
-          ├──> production-smoke ──> package ──> deploy ──> remote smoke
-tests ────┘                              │
-                                        └── artefact ZIP toujours produit
+quality + tests
+       ├──> sonarqube ─────────┐
+       ├──> performance ───────┤
+       ├──> model-selection ───┼──> package ──> deploy ──> remote smoke
+       └──> production-smoke ──┘       │
+                                       └── ZIP + SHA-256
 ```
 
 Le workflow réutilisable `.github/workflows/deploy-azure.yml` est appelé
-uniquement après la réussite du smoke test de production. Le job `package`
+uniquement après la réussite de SonarQube, JMeter, MLflow et du smoke test de
+production. Le job `package`
 construit le ZIP, l'installe dans un environnement Python 3.11 neuf, démarre
 l'API depuis son contenu, exécute les smoke tests puis publie exactement ce ZIP
 comme artefact `azure-deployment-package`. Le job `deploy` est en plus limité à
 un événement `push` sur `main` et à l'activation explicite de
 `AZURE_DEPLOY_ENABLED`. Une pull request, un lancement manuel ou la branche de
 préparation ne peut donc pas déployer ni tenter une authentification Azure.
-
-SonarQube, MLflow et JMeter devront être ajoutés ultérieurement sous forme de
-jobs indépendants, avec leurs responsables et leurs prérequis propres. Ils ne
-doivent pas contourner `quality`, `tests` ou `production-smoke`.
+Le ZIP et son fichier `ematching-azure.zip.sha256` sont publiés ensemble. Après
+téléchargement, l'intégrité est vérifiée avant `azure/login` et avant le
+déploiement.
 
 ## Contenu du ZIP
 
@@ -43,6 +45,9 @@ L'archive contient exactement :
 - `requirements.txt`, verrou de production complété par le chemin du wheel ;
 - `ematching_anapec-*.whl`, paquet et ressources runtime ;
 - `deployment/startup.sh`, lanceur Uvicorn.
+
+L'artefact GitHub contient cette archive et son fichier SHA-256 ; le fichier
+d'empreinte n'est pas inclus à l'intérieur du ZIP Azure.
 
 Le dépôt, les tests, le code source séparé, les environnements virtuels et les
 fichiers de développement ne sont pas déployés. Le wheel unifié conserve le

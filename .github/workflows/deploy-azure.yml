@@ -49,8 +49,8 @@ jobs:
           PYTHON_BIN: python
         run: |
           deployment/build_azure_package.sh "$RUNNER_TEMP/ematching-azure.zip"
-          sha256sum "$RUNNER_TEMP/ematching-azure.zip" \
-            > "$RUNNER_TEMP/ematching-azure.zip.sha256"
+          cd "$RUNNER_TEMP"
+          sha256sum ematching-azure.zip > ematching-azure.zip.sha256
 
       - name: Install and verify exact Azure ZIP package
         shell: bash
@@ -125,7 +125,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: azure-deployment-package
-          path: ${{ runner.temp }}/ematching-azure.zip
+          path: |
+            ${{ runner.temp }}/ematching-azure.zip
+            ${{ runner.temp }}/ematching-azure.zip.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -179,6 +181,10 @@ jobs:
         with:
           name: azure-deployment-package
           path: ${{ runner.temp }}/azure-package
+
+      - name: Verify downloaded package integrity
+        working-directory: ${{ runner.temp }}/azure-package
+        run: sha256sum --check ematching-azure.zip.sha256
 
       - name: Azure login with OIDC
         id: azure-login

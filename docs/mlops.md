@@ -245,7 +245,7 @@ Expériences MLflow : `ematching-selection` (référence none),
 - La compatibilité de `mlflow==3.18.2` avec les versions figées de la CI
   (numpy 2.4.6, pandas 3.1.2) sera confirmée par la génération du verrou.
 
-### Job CI proposé
+### Job CI intégré
 
 ```yaml
   model-selection:
@@ -280,8 +280,17 @@ Expériences MLflow : `ematching-selection` (référence none),
           python -m pip check
 
       - name: Select configuration and check test thresholds
-        # Code 1 (seuil non atteint) ou 2 (config/grille invalide) : job en échec.
-        run: python scripts/train_and_select.py --models none
+        run: |
+          set -euo pipefail
+          output_dir="$RUNNER_TEMP/model-selection"
+          tracking_uri="sqlite:///$RUNNER_TEMP/mlflow.db"
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/scripts/train_and_select.py" \
+            --models none \
+            --output-dir "$output_dir" \
+            --tracking-uri "$tracking_uri" \
+            --experiment-name ematching-ci-selection \
+            2>&1 | tee "$RUNNER_TEMP/model-selection.log"
 
       - name: Upload model selection evidence
         if: ${{ always() }}
@@ -289,17 +298,21 @@ Expériences MLflow : `ematching-selection` (référence none),
         with:
           name: model-selection
           path: |
-            models/
-            mlflow.db
-            mlruns/
+            ${{ runner.temp }}/model-selection/
+            ${{ runner.temp }}/model-selection.log
+            ${{ runner.temp }}/mlflow.db
+            ${{ runner.temp }}/mlruns/
+            ${{ runner.temp }}/mlartifacts/
           if-no-files-found: warn
           retention-days: 14
 ```
 
 - Le job échoue automatiquement si le script renvoie un code non nul (1 ou 2).
 - `if: always()` conserve les preuves même en cas d'échec.
-- Le job est indépendant : il ne contourne ni `quality`, ni `tests`, ni
-  `production-smoke`, comme le demande `docs/azure_deployment.md`.
+- Le job dépend de `quality` et `tests`. Son succès est ensuite exigé, avec
+  SonarQube, JMeter et `production-smoke`, avant le packaging Azure.
+- Toutes les nouvelles preuves sont écrites sous `RUNNER_TEMP` ; les résultats
+  historiques versionnés dans `models/` et `reports/` restent inchangés.
 - **Qwen3 ne tourne pas en CI** : torch est interdit dans l'environnement de
   production et trop lourd pour la CI ; seule la référence `--models none` est
   reproduite. La comparaison Qwen3 (`reports/qwen3/`) est faite localement.

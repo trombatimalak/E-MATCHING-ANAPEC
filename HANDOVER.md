@@ -828,6 +828,51 @@ sélection ont été créés hors du dépôt puis supprimés. Les avertissements
 de PyArrow concernant la lecture des tailles de cache CPU n'ont pas affecté le
 calcul ni le code de sortie. Qwen3, PyTorch et PostgreSQL n'ont pas été lancés.
 
+### Automatisation CI/CD consolidée
+
+Préparation et validation locale réalisées le 20 décembre 2026 sur
+`integration/cicd-quality-mlops` :
+
+- le workflow CI conserve `quality`, `tests` et `production-smoke`, puis ajoute
+  les barrières obligatoires `sonarqube`, `performance` et `model-selection` ;
+- le packaging Azure réutilisable dépend du succès des six validations. Un job
+  en échec ou ignoré empêche donc le packaging et le déploiement ;
+- SonarQube télécharge `coverage.xml` et `pytest-report.xml`, utilise tout
+  l'historique Git et attend réellement la Quality Gate. L'URL HTTPS du serveur
+  (`SONAR_HOST_URL`) et le jeton (`SONAR_TOKEN`) restent à configurer dans
+  GitHub ; sans eux le job échoue explicitement ;
+- JMeter 5.6.3 démarre le backend verrouillé avec `EMATCHING_MODEL=none`, limite
+  strictement les requêtes à `http://127.0.0.1:8000`, puis impose un taux
+  d'erreur maximal de 1 % et un P95 maximal de 500 ms ;
+- la sélection MLflow utilise `requirements-mlops.txt`, une base SQLite et des
+  sorties sous `RUNNER_TEMP`. Les codes 1 ou 2 et un test NDCG@5 sous 0,60 font
+  échouer le job ;
+- l'artefact Azure transporte le ZIP et son SHA-256. Le checksum est revérifié
+  après téléchargement et avant toute authentification Azure ; le déploiement
+  reste limité à un push sur `main` avec `AZURE_DEPLOY_ENABLED=true`.
+
+Validations locales de cette préparation :
+
+- suite complète : 174 tests réussis, 3 ignorés ;
+- Ruff, Black et `git diff --check` réussis ;
+- tests JMeter sur l'API locale : 200 requêtes, 0 erreur, P95 14 ms ; rapports
+  JTL, HTML et log API générés dans un répertoire temporaire puis supprimés ;
+- sélection MLflow sur Python 3.11 : configuration « règles a priori
+  alpha=0.3 » retenue sur la validation, NDCG@5 test 0,656 (seuil 0,60
+  satisfait) ; métriques, configuration, poids, base SQLite et journal générés
+  dans un répertoire temporaire puis supprimés ;
+- paquet Azure : ZIP construit avec le verrou, le wheel et le lanceur attendus ;
+  ressources runtime du wheel présentes et checksum SHA-256 vérifié. Le ZIP et
+  son empreinte ont été générés sous `/tmp` puis supprimés ; aucun déploiement
+  Azure n'a été tenté ;
+- tests API smoke locaux : `/health`, `/ready`, `/docs` et prédiction réussis.
+
+Le workflow GitHub, le Quality Gate SonarQube et le packaging Azure via Actions
+ne sont pas encore validés à distance. Le workflow n'est pas configuré pour
+démarrer sur un push de cette branche ; une PR vers `main` ou un déclenchement
+manuel est nécessaire. Le déploiement Azure réel n'a pas été exécuté et ne doit
+pas l'être dans cette phase.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :
