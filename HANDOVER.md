@@ -867,11 +867,46 @@ Validations locales de cette préparation :
   Azure n'a été tenté ;
 - tests API smoke locaux : `/health`, `/ready`, `/docs` et prédiction réussis.
 
-Le workflow GitHub, le Quality Gate SonarQube et le packaging Azure via Actions
-ne sont pas encore validés à distance. Le workflow n'est pas configuré pour
-démarrer sur un push de cette branche ; une PR vers `main` ou un déclenchement
-manuel est nécessaire. Le déploiement Azure réel n'a pas été exécuté et ne doit
-pas l'être dans cette phase.
+Validation GitHub Actions du commit `c362a28` :
+
+- exécution PR #11 (`pull_request`) : échec global uniquement parce que la
+  configuration SonarQube est absente ;
+- exécution manuelle (`workflow_dispatch`) : même résultat ;
+- `quality`, `tests`, `production-smoke`, `performance` et `model-selection`
+  ont réussi ; Pytest a compté 174 réussis et 3 ignorés, avec 82 % de couverture
+  (arrondie par Coverage) ;
+- JMeter CI : 200 requêtes, 0 erreur, moyenne 4,04 ms, P95 5 ms ;
+- MLflow CI : règles a priori `alpha=0.3` retenues ; NDCG@5 validation 0,746,
+  test 0,656, seuil 0,60 atteint ;
+- la Quality Gate n'a pas été analysée : l'étape de configuration a échoué car
+  `SONAR_HOST_URL` et `SONAR_TOKEN` sont absents. L'API GitHub indique
+  actuellement zéro variable et zéro secret Actions configurés dans le dépôt ;
+- `continuous-deployment` et le packaging Azure ont été ignorés par la barrière
+  obligatoire SonarQube. Aucun artefact ZIP Azure CI n'a donc été publié et
+  aucun déploiement Azure n'a été tenté.
+
+Artefacts réellement publiés par l'exécution PR, conservés 14 jours :
+
+- `test-reports` : Coverage XML et rapport JUnit, 8 791 octets ;
+- `production-smoke-logs` : log API, 382 octets ;
+- `performance-reports` : JTL, rapport HTML et log API (120 fichiers),
+  1 045 224 octets ;
+- `model-selection` : 11 fichiers de métriques, configuration, poids, journal
+  et sorties MLflow/SQLite, 31 887 octets.
+
+Livraison GitHub : commit `c362a28` poussé sur
+`integration/cicd-quality-mlops` ; PR brouillon #11 ouverte vers `main`.
+La PR #9 de qualité/performance existe toujours et recouvre une partie de
+l'historique de cette branche : coordonner leur examen avant toute fusion.
+
+Blocages et suite : configurer `SONAR_HOST_URL` en HTTPS, ajouter le secret
+`SONAR_TOKEN` et créer/affecter le Quality Gate documenté, puis relancer le
+workflow pour obtenir une analyse SonarQube réelle et permettre le packaging.
+La configuration Azure (activation explicite, nom/URL App Service et secrets
+OIDC) reste hors de portée tant qu'aucun déploiement réel n'est autorisé. Le
+workflow ne démarre pas sur un push de cette branche ; une PR vers `main` ou un
+déclenchement manuel est nécessaire. Le déploiement Azure réel n'a pas été
+exécuté et ne doit pas l'être dans cette phase.
 
 ## État de livraison GitHub
 
