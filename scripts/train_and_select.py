@@ -498,7 +498,7 @@ def main(argv=None, tracker=None) -> int:
         "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "status": (
             "proposition : non adoptée automatiquement (config/matching.toml, "
-            "Recommender et API inchangés) ; seuils à faire approuver"
+            "Recommender et API inchangés) ; seuil retenu par l'équipe"
         ),
         "note": "indice de correspondance mesuré sur labels provisoires, "
         "pas une probabilité d'embauche",

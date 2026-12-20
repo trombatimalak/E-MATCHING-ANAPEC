@@ -75,8 +75,7 @@ sont retenues, dans `selected_weights.toml`.
   première configuration déclarée est retenue (annoncé dans le log) ;
 - seuil minimal sur le test : **NDCG@5 ≥ 0,60**.
 
-> **Statut : proposition, à faire approuver par le professeur.** Ce seuil n'est
-> pas encore un critère officiel d'acceptation. Pour référence, la base sans
+> **Statut : seuil retenu par l'équipe.** Pour référence, la base sans
 > embeddings mesurée par `scripts/evaluate_matching.py --models none` le
 > 20/12/2026 donne NDCG@5 0,656 (règles a priori) et 0,673 (recouvrement).
 
@@ -103,7 +102,9 @@ des offres.
 
 Poste Windows, Python 3.14.2, MLflow 3.18.2, torch 2.15.0+cpu. Commit de base
 `d011339`, avec les changements de cette phase non commités au moment des
-exécutions (`git_dirty: true` dans les fichiers JSON).
+exécutions (`git_dirty: true` dans les fichiers JSON). `models/` a ensuite été
+régénéré au commit `913e6ea` pour mettre à jour le statut du seuil : chiffres
+identiques.
 
 ### Référence reproductible par la CI (`--models none`)
 
@@ -236,9 +237,13 @@ Expériences MLflow : `ematching-selection` (référence none),
 - scipy est utilisé par `scripts/evaluate_gold.py` : il est déjà déclaré
   explicitement (`scipy==1.17.1`) sur `feature/cicd-azure`, il doit le rester.
 - Testé avec Python 3.14.2 et 3.12.15 (suite pytest complète et
-  `train_and_select.py --models none`, code 0). Non vérifié : Python 3.11 et
-  les versions figées (numpy 2.4.6, pandas 3.1.2) ; la génération du verrou le
-  confirmera.
+  `train_and_select.py --models none`, code 0).
+- Vérifié en Python 3.11 (version de la CI) sur une copie propre de la
+  branche (exécution de Soukaina) : 152 tests réussis, 4 ignorés sans
+  MLflow ; `train_and_select.py --models none` : code 0 avec le seuil 0,60,
+  code 1 avec un seuil de 0,99, code 2 avec une configuration invalide.
+- La compatibilité de `mlflow==3.18.2` avec les versions figées de la CI
+  (numpy 2.4.6, pandas 3.1.2) sera confirmée par la génération du verrou.
 
 ### Job CI proposé
 
@@ -301,12 +306,14 @@ Expériences MLflow : `ematching-selection` (référence none),
 
 ## Limites et décisions ouvertes
 
-- Seuil NDCG@5 ≥ 0,60 : proposition à faire approuver par le professeur.
+- Seuil NDCG@5 ≥ 0,60 : seuil retenu par l'équipe.
 - Labels provisoires : ils ignorent le contexte ; α et ses poids restent des
   décisions métier.
 - Choix none / Qwen3 pour la production : décision d'équipe.
 - Validation sur 42 profils : les écarts de l'ordre de 0,01 sont fragiles.
-- Exécution sous Python 3.11 (version de la CI) non testée localement : aucun
-  interpréteur 3.11 n'est installé sur le poste. Python 3.12.15 a été testé
-  (153 tests réussis, sélection identique, code 0) et Ruff avec
-  `--target-version py311` ne signale aucune syntaxe incompatible.
+- Vérifié en Python 3.11 (version de la CI) sur une copie propre de la
+  branche (exécution de Soukaina) : 152 tests réussis, 4 ignorés sans
+  MLflow ; `train_and_select.py --models none` : code 0 avec le seuil 0,60,
+  code 1 avec un seuil de 0,99, code 2 avec une configuration invalide.
+  Python 3.12.15 a aussi été testé (153 tests réussis, sélection identique,
+  code 0).

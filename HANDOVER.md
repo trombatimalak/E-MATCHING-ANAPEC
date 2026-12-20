@@ -490,7 +490,7 @@ de contexte par l'équipe avant toute fusion officielle.
 
 Branche : `feature/mlops-mlflow`, créée depuis `main` au commit `d011339`.
 Livraison : travail commité sur `feature/mlops-mlflow` le 20 décembre 2026,
-push à faire par Soukaina ; la PR vers `main` est à ouvrir, sans fusion
+poussé le 20 décembre 2026 ; la PR vers `main` est à ouvrir, sans fusion
 automatique, après l'ajout par Safia de l'extra `mlops` et du job CI.
 Responsable : partie Machine Learning et MLOps. Documentation détaillée :
 `docs/mlops.md`.
@@ -515,8 +515,7 @@ Travail réalisé :
 - `ml_ranker.save_weights` : paramètre optionnel `title` (en-tête par défaut
   inchangé) ;
 - `config/validation.toml` : sélection sur NDCG@5 en validation, seuil
-  NDCG@5 ≥ 0,60 sur le test (**proposition à faire approuver par le
-  professeur**) ;
+  NDCG@5 ≥ 0,60 sur le test (**seuil retenu par l'équipe**) ;
 - `scripts/train_and_select.py` : configurations comparées à l'α de production
   (`config/business_rules.toml`), runs informatifs pour les autres α (jamais
   retenus), poids appris sur le train **sans les 251 paires des profils de
@@ -583,6 +582,10 @@ MLflow 3.18.2 installé dans le `.venv` local seulement, torch 2.15.0+cpu) :
   `train_and_select.py --models none --no-mlflow` vers un dossier temporaire : même configuration retenue
   et mêmes métriques que `models/` (NDCG@5 validation 0,746, test 0,656),
   **code de sortie 0**, `models/` inchangé.
+- Vérifié en Python 3.11 (version de la CI) sur une copie propre de la
+  branche (exécution de Soukaina) : 152 tests réussis, 4 ignorés sans
+  MLflow ; `train_and_select.py --models none` : code 0 avec le seuil 0,60,
+  code 1 avec un seuil de 0,99, code 2 avec une configuration invalide.
 
 Cas `cv_03_comptable.pdf` (comptable, 5 ans, Fès) avec Qwen3, vrai
 `Recommender`, poids a priori, α = 0,3 — **le résultat de P2 n'est pas
@@ -613,7 +616,7 @@ la vérification du cas de Fès a utilisé un script temporaire hors dépôt ;
 
 Limites et décisions ouvertes :
 
-- seuil NDCG@5 ≥ 0,60 à faire approuver par le professeur ;
+- seuil NDCG@5 ≥ 0,60 : seuil retenu par l'équipe (valeur inchangée) ;
 - choix none / Qwen3 pour la production : décision d'équipe.
   `docs/azure_deployment.md` (Safia) indique que `EMATCHING_MODEL=none` n'est
   pas définitif ; Qwen3 gagne +0,015 de NDCG@5 en validation (42 profils), est
@@ -624,16 +627,31 @@ Limites et décisions ouvertes :
 - les offres de validation sont des offres train (pas de fuite de profil, mais
   validation non indépendante côté offres) ;
 - dépendance `mlflow` à transmettre à Safia (extra `mlops`, verrou séparé,
-  jamais dans `requirements.txt`) ; validé en Python 3.12 et 3.14, mais pas
-  en Python 3.11, la version de la CI (aucun interpréteur 3.11 sur le poste) ;
+  jamais dans `requirements.txt`) ; validé en Python 3.11, 3.12 et 3.14 ;
 - `git fetch` a échoué (certificat SSL) : les branches d'Imane et de Safia ont
   été lues dans les références distantes locales (`feature/cicd-azure` au
   commit `f870f63`, `feature/quality-performance` au commit `1f0609e`) ;
 - le cas de la comptable de Fès est à revoir avec Malak.
 
-Prochaine tâche recommandée : faire valider le seuil par le professeur, puis
-transmettre à Safia l'extra `mlops` et le job CI `model-selection` décrits dans
-`docs/mlops.md` ; en parallèle, revoir avec Malak le cas de Fès et la valeur de α.
+Mise à jour du 20 décembre 2026 (commit séparé, après le push) :
+
+- statut du seuil : « seuil retenu par l'équipe » dans `config/validation.toml`,
+  `docs/mlops.md`, `HANDOVER.md` et le champ `status` écrit par
+  `scripts/train_and_select.py` ; valeur NDCG@5 ≥ 0,60 inchangée ;
+- `models/` régénéré avec `train_and_select.py --models none
+  --context-strengths 0` (code 0) : configuration, poids, α et toutes les
+  métriques identiques ; seuls `date`, `git_commit`, `status` et les temps
+  mesurés changent ;
+- `reports/qwen3/selected_config.json` : seule la valeur de `status` a été
+  remplacée, Qwen3 n'a pas été relancé ;
+- `reports/mlflow_runs.csv` n'a pas été réexporté : il reflète les runs du
+  premier commit ; la régénération de `models/` a ajouté un nouveau jeu de
+  runs (dont un second `final_test`) dans l'expérience locale
+  `ematching-selection`.
+
+Prochaine tâche recommandée : transmettre à Safia l'extra `mlops` et le job CI
+`model-selection` décrits dans `docs/mlops.md` ; en parallèle, revoir avec
+Malak le cas de Fès et la valeur de α.
 
 ## État de livraison GitHub
 

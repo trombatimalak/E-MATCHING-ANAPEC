@@ -23,7 +23,7 @@
         "MRR": 0.7559126984126985,
         "NDCG@5": 0.7171294642644204
       },
-      "seconds_per_profile": 0.00196400952214996
+      "seconds_per_profile": 0.0020189190482986824
     },
     {
       "name": "règles a priori alpha=0.3",
@@ -52,7 +52,7 @@
         "MRR": 0.8208049886621315,
         "NDCG@5": 0.7458831345329122
       },
-      "seconds_per_profile": 0.0026762952385026785
+      "seconds_per_profile": 0.0021952499990307147
     },
     {
       "name": "règles appris alpha=0.3",
@@ -78,7 +78,7 @@
         "MRR": 0.8045351473922903,
         "NDCG@5": 0.6908582485964122
       },
-      "seconds_per_profile": 0.002102526193041177
+      "seconds_per_profile": 0.002283161899651445
     },
     {
       "name": "recouvrement alpha=0",
@@ -102,7 +102,7 @@
         "MRR": 0.7557142857142857,
         "NDCG@5": 0.7197352068695617
       },
-      "seconds_per_profile": 0.001962419050479574
+      "seconds_per_profile": 0.0019965142821006124
     },
     {
       "name": "règles a priori alpha=0",
@@ -131,7 +131,7 @@
         "MRR": 0.8322649572649572,
         "NDCG@5": 0.7556726077417042
       },
-      "seconds_per_profile": 0.0020310904753083983
+      "seconds_per_profile": 0.002113709525604333
     },
     {
       "name": "règles appris alpha=0",
@@ -157,7 +157,7 @@
         "MRR": 0.856074481074481,
         "NDCG@5": 0.7482403223215395
       },
-      "seconds_per_profile": 0.002347330956365026
+      "seconds_per_profile": 0.001972838094280589
     }
   ],
   "validation_max_P@5": 0.6333333333333334,
@@ -183,7 +183,7 @@
       "MRR": 0.6228929349517585,
       "NDCG@5": 0.6563313859184767
     },
-    "seconds_per_profile": 0.0009985744435754087,
+    "seconds_per_profile": 0.0009639833329452409,
     "max_P@5": 0.27111111111111114,
     "n_profiles": 90,
     "n_offers": 48

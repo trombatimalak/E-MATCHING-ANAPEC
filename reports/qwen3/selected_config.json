@@ -67,6 +67,6 @@
   "git_commit": "d0113398f12e2e9087f275b321a5cedd7a8e3766",
   "git_dirty": true,
   "date": "2026-12-20T17:12:45+00:00",
-  "status": "proposition : non adoptée automatiquement (config/matching.toml, Recommender et API inchangés) ; seuils à faire approuver",
+  "status": "proposition : non adoptée automatiquement (config/matching.toml, Recommender et API inchangés) ; seuil retenu par l'équipe",
   "note": "indice de correspondance mesuré sur labels provisoires, pas une probabilité d'embauche"
 }

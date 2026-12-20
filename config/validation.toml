@@ -10,9 +10,8 @@
 selection_metric = "NDCG@5"
 
 # Seuils minimaux sur le TEST (labels provisoires « silver »).
-# PROPOSITION NON VALIDÉE : à faire approuver par le professeur avant de servir
-# de critère officiel d'acceptation. Base de référence sur le test, sans
-# embeddings (evaluate_matching.py --models none, 20/12/2026) : règles a priori
-# NDCG@5 0,656, recouvrement 0,673.
+# Seuil retenu par l'équipe : critère d'acceptation sur le test. Base de
+# référence sur le test, sans embeddings (evaluate_matching.py --models none,
+# 20/12/2026) : règles a priori NDCG@5 0,656, recouvrement 0,673.
 [test_thresholds]
 "NDCG@5" = 0.60
