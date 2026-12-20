@@ -1,6 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
+from ematching.frontend.client import MatchingApiClient, MatchingApiError
 
 import pytest
 
@@ -11,7 +12,14 @@ from streamlit.testing.v1 import AppTest
 from ematching.frontend.app import clean_list, valid_signature
 
 
-def test_streamlit_app_renders_navigation_and_home_without_available_api():
+def test_streamlit_app_renders_navigation_and_home_without_available_api(
+    monkeypatch,
+):
+    def unavailable_api(self):
+        raise MatchingApiError("API indisponible")
+
+    monkeypatch.setattr(MatchingApiClient, "ready", unavailable_api)
+
     app_path = Path(__file__).parents[1] / "src/ematching/frontend/app.py"
     app = AppTest.from_file(app_path).run(timeout=10)
 

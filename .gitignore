@@ -35,3 +35,13 @@ Thumbs.db
 
 *.egg-info/
 data/raw/esco/
+
+# Rapports générés par les tests
+coverage.xml
+junit.xml
+pytest-report.xml
+.coverage
+htmlcov/
+
+# Résultats locaux des tests JMeter
+performance/results/
