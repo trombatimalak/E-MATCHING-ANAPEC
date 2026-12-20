@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
+from ematching.api.metrics import record_cv, record_matching, setup_metrics
 
 from ematching.api.dependencies import get_recommender, get_repository
 from ematching.api.exceptions import (
@@ -144,6 +145,7 @@ def create_app(
         version="1.0.0",
         lifespan=lifespan,
     )
+    setup_metrics(application)
     application.add_exception_handler(
         EngineUnavailableError, engine_unavailable_handler
     )
@@ -189,7 +191,12 @@ def create_app(
                 "Le moteur n'a pas pu calculer les recommandations."
             ) from error
         _save_prediction(repository, recommendation)
-        return _to_response(payload.profile.profile_id, recommendation)
+        response = _to_response(payload.profile.profile_id, recommendation)
+        top_score = (
+            response.recommendations[0].score if response.recommendations else None
+        )
+        record_matching(ENGINE_VERSION, top_score)
+        return response
 
     @application.post(
         "/api/v1/matching/predict-text",
@@ -211,7 +218,13 @@ def create_app(
             ) from error
         recommendation.profile["profile_id"] = payload.profile_id
         _save_prediction(repository, recommendation)
-        return _to_response(payload.profile_id, recommendation)
+        response = _to_response(payload.profile_id, recommendation)
+        top_score = (
+            response.recommendations[0].score if response.recommendations else None
+        )
+        record_matching(ENGINE_VERSION, top_score)
+        record_cv("ok")
+        return response
 
     @application.post(
         "/api/v1/matching/predict-file",
@@ -242,7 +255,13 @@ def create_app(
             ) from error
         recommendation.profile["profile_id"] = profile_id
         _save_prediction(repository, recommendation)
-        return _to_response(profile_id, recommendation)
+        response = _to_response(profile_id, recommendation)
+        top_score = (
+            response.recommendations[0].score if response.recommendations else None
+        )
+        record_matching(ENGINE_VERSION, top_score)
+        record_cv("ok")
+        return response
 
     return application
 
