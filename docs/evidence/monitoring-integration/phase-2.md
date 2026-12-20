@@ -227,8 +227,10 @@ Grafana.
 
 ### GitHub Actions et consolidation
 
-La branche distante `integration/cicd-quality-mlops-monitoring` était à
-`a551520` et aucun run Actions n'existait pour cette branche. Les runs #5 et
+Le code applicatif revalidé était à `a551520`. Après publication de ces preuves,
+la tête distante de `integration/cicd-quality-mlops-monitoring` est
+`c13c660` (commits documentaires `13058e8` et `c13c660`) ; aucun run Actions
+n'existe pour ces commits ni pour cette branche. Les runs #5 et
 #6 disponibles portaient sur l'ancien head `35c42ff` de
 `integration/cicd-quality-mlops`. Ils ont réussi pour Quality, Tests,
 Production smoke, JMeter et MLflow ; SonarQube a échoué à la validation de

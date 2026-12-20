@@ -1092,6 +1092,9 @@ aucun code de l'API ni workflow n'a été changé dans cette passe.
 - Branche de travail : `integration/cicd-quality-mlops-monitoring`.
 - Avant cette mise à jour documentaire : `a551520`, synchronisée avec
   `origin/integration/cicd-quality-mlops-monitoring`.
+- Après publication des preuves : tête `c13c660`, synchronisée et arbre propre.
+  Les commits `13058e8` et `c13c660` ne contiennent que documentation et
+  résultats ; le code applicatif testé reste identique à `a551520`.
 - `main` (`d011339`), `feature/monitoring` (`f8b9ab5`) et les autres branches
   n'ont pas été modifiées.
 - La branche dédiée contient la consolidation qualité/MLOps et le merge de
@@ -1163,7 +1166,8 @@ Aucune ressource Azure n'a été créée et aucun déploiement n'a été lancé 
 
 ### GitHub Actions et blocages externes
 
-Aucun run Actions n'existe pour la branche dédiée ni pour le commit
+Aucun run Actions n'existe pour la branche dédiée ni pour les commits
+documentaires `13058e8` et `c13c660`; le code applicatif sous-jacent est
 `a551520`. Les derniers runs disponibles, #5 et #6, ont été lancés sur
 `35c42ff` de `integration/cicd-quality-mlops`. Ils ont réussi pour Quality,
 Tests, Production smoke, JMeter et MLflow ; SonarQube a échoué avant analyse,
