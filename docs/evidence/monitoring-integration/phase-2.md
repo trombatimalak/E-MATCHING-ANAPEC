@@ -149,3 +149,111 @@ Le rapport `RAPPORT_FINAL_SAFIA.tex` a été compilé localement avec `latexmk`
 en mode `-halt-on-error` ; la compilation a réussi. Le PDF généré est resté
 dans le répertoire temporaire de validation. L'image du dashboard est une
 capture réelle incluse séparément sous `screenshots/`.
+
+## Revalidation finale sur le code intégré
+
+Date : 20 décembre 2026 UTC. L'arbre applicatif testé correspond au commit
+`a551520` de `integration/cicd-quality-mlops-monitoring`; les changements
+postérieurs dans cette passe ne modifient que documentation et preuves.
+
+### Contrôles locaux
+
+| Contrôle | Résultat observé |
+|---|---|
+| Python | 3.11.13 |
+| `pip check` | `No broken requirements found.` |
+| Ruff | `All checks passed!` |
+| Black | 65 fichiers inchangés |
+| Pytest complet | 180 réussis, 2 ignorés, 1 avertissement |
+| Couverture | 82 % (1778 statements, 313 missed) |
+| MLflow sans embeddings | règles a priori `alpha=0.3`; NDCG@5 validation 0.746, test 0.656, seuil 0.60 atteint |
+| JMeter 5.6.3 / Java 17 local | 200 requêtes, 0 erreur, moyenne 127.57 ms, P95 221 ms ; seuil P95 500 ms et taux d'erreur 1 % respectés |
+
+L'avertissement Pytest est une dépréciation Starlette TestClient/httpx. Les
+résultats bruts de qualité et MLflow sont dans `final-local-quality.txt` et
+`final-mlflow.txt`. JMeter a aussi conservé son journal et ses 200 échantillons
+dans `final-jmeter-output.txt` et `final-jmeter-results.jtl`. Ces résultats
+sont locaux ; les deux runs Actions de référence utilisaient Java 21.
+
+### Revalidation du package Azure, sans déploiement
+
+Le package a été reconstruit à partir de la branche et mesure 129 902 octets.
+`unzip -t` a réussi et le contrôle SHA-256 a retourné `OK` :
+
+```text
+112599461998d231f7e70edf0b9dc3663808c132f2aa3b5af90774a93a412b4d
+```
+
+Le ZIP a été extrait puis installé dans un venv isolé Python 3.11.13.
+`pip check` a réussi, les ressources runtime attendues étaient présentes
+(7/7), et les versions trouvées étaient `psutil 7.2.2`,
+`prometheus-client 0.27.0`, `psycopg 3.3.10 (binary)`. Les dépendances lourdes
+`torch`, `transformers`, `sentence_transformers` et Streamlit étaient absentes.
+Les smoke tests du package ont validé `/health`, `/ready`, `/docs` et une
+prédiction synthétique avec 3 recommandations. `/metrics` a été analysé avec le
+parseur Prometheus : 14 familles valides, dont la famille de matching. Le
+serveur temporaire a utilisé `127.0.0.1:18473` et a été arrêté après le test.
+
+Les preuves sont `final-azure-build.txt`, `final-azure-manifest.txt`,
+`final-azure-archive-check.txt`, `final-azure-sha256.txt`,
+`final-azure-sha256-check.txt`, `final-azure-pip-check.txt`,
+`final-azure-installed-resources.txt`, `final-azure-smoke.txt`,
+`final-azure-package-metrics.txt` et `final-azure-metrics-validation.txt`.
+Le ZIP n'a pas été déployé ; aucune ressource Azure n'a été créée et
+`AZURE_DEPLOY_ENABLED=false` reste inchangé.
+
+### Monitoring après JMeter
+
+Le service API et la stack Docker de monitoring déjà actifs ont été réutilisés ;
+aucun conteneur n'a été arrêté. La vérification finale a retourné
+`GET /health = {"status":"ok"}`, la cible Prometheus `ematching-api` à l'état
+`up` (`http://host.docker.internal:8000/metrics`),
+`min(up{job="ematching-api"}) = 1` et
+`sum(ematching_matchings_total) = 204` après le scénario JMeter. Les réponses
+brutes sont dans `final-monitoring-api-health.json`,
+`final-monitoring-api-metrics.txt`, `final-prometheus-targets.json`,
+`final-prometheus-up-query.json` et
+`final-prometheus-matchings-query.json`.
+
+La preuve réelle Grafana antérieure de cette phase reste valable :
+`grafana-datasource-health.json` indiquait `OK`, le dashboard
+`ematching-prod` avait neuf panneaux et les requêtes exécutées via Grafana
+avaient retourné `up=1` et `matchings=4`; la capture correspond à ces valeurs
+avant le scénario JMeter. En revanche, la revalidation finale sans
+authentification de l'API Grafana a répondu HTTP 401. Aucune authentification
+n'a été recherchée, consultée ou modifiée. La valeur 204 est une lecture
+directe Prometheus et ne doit pas être présentée comme une nouvelle requête
+Grafana.
+
+### GitHub Actions et consolidation
+
+La branche distante `integration/cicd-quality-mlops-monitoring` était à
+`a551520` et aucun run Actions n'existait pour cette branche. Les runs #5 et
+#6 disponibles portaient sur l'ancien head `35c42ff` de
+`integration/cicd-quality-mlops`. Ils ont réussi pour Quality, Tests,
+Production smoke, JMeter et MLflow ; SonarQube a échoué à la validation de
+configuration, l'analyse/Quality Gate a été ignorée et la préparation du
+déploiement a été ignorée. Le workflow déclare `workflow_dispatch`, mais
+l'interface GitHub disponible ici ne proposait que des opérations de lecture ;
+aucun nouveau run n'a été déclenché. Détails :
+
+- https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50678945591
+- https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50679111683
+
+Les variables externes `SONAR_HOST_URL` et `SONAR_TOKEN` manquaient dans ces
+runs ; aucune Quality Gate n'est donc revendiquée pour la version intégrée.
+La PR #11 pointe toujours de `integration/cicd-quality-mlops` à `main`, et la
+PR #12 pointe de `feature/monitoring` à `main`. La voie prudente est une PR de
+`integration/cicd-quality-mlops-monitoring` vers
+`integration/cicd-quality-mlops`, revue avant mise à jour de la tête de la
+PR #11. Cette étape intermédiaire n'a pas été créée ici, les outils GitHub
+disponibles ne fournissant pas l'action de création de PR. Les branches
+`feature/db-schema` et `feature/frontend-react-vite` et leurs PR restent
+distinctes ; aucun changement n'a été fait sur `main` ou `feature/monitoring`.
+
+Le quota App Service F1 institutionnel documenté à zéro bloque toujours la
+création de l'instance Azure. Aucun déploiement distant n'a été tenté. Les
+preuves de cette revalidation sont également synthétisées dans
+`final-monitoring-verification.txt`. Le rapport LaTeX actualisé a été
+recompilé avec `latexmk -pdf -interaction=nonstopmode -halt-on-error` ; le PDF
+fait 12 pages. Le journal est `final-latex-validation.txt`.

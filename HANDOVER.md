@@ -1079,3 +1079,116 @@ Les preuves, les commandes et les limites sont détaillées dans
 `docs/evidence/monitoring-integration/phase-2.md`. Le rapport Overleaf et les
 notes de présentation sont `RAPPORT_FINAL_SAFIA.tex` et
 `PRESENTATION_SAFIA.md`.
+
+## Phase 16 — Revalidation finale et consolidation
+
+Date : 20 décembre 2026 UTC. La revalidation applicative a été exécutée sur
+`a551520` de `integration/cicd-quality-mlops-monitoring`. Les changements
+apportés après ces contrôles sont limités à la documentation et aux preuves ;
+aucun code de l'API ni workflow n'a été changé dans cette passe.
+
+### État local et branchement sûr
+
+- Branche de travail : `integration/cicd-quality-mlops-monitoring`.
+- Avant cette mise à jour documentaire : `a551520`, synchronisée avec
+  `origin/integration/cicd-quality-mlops-monitoring`.
+- `main` (`d011339`), `feature/monitoring` (`f8b9ab5`) et les autres branches
+  n'ont pas été modifiées.
+- La branche dédiée contient la consolidation qualité/MLOps et le merge de
+  monitoring (`2ac3c52`), puis les corrections runtime (`f10872a`) et les
+  livrables antérieurs (`a551520`).
+- PR #11 pointe toujours de `integration/cicd-quality-mlops` (`35c42ff`) vers
+  `main`; PR #12 garde `feature/monitoring` comme tête vers `main`. PR #3
+  (schéma DB), #9 (qualité/performance) et #10 (frontend) restent ouvertes
+  séparément.
+- Stratégie de consolidation recommandée : PR de la branche dédiée vers
+  `integration/cicd-quality-mlops`, revue avant mise à jour de la tête de la
+  PR #11. Cette PR intermédiaire n'a pas été créée ni fusionnée dans cette
+  passe. Ne pas fusionner vers `main` sans revue des contributions distinctes.
+
+### Résultats locaux finaux
+
+- Python 3.11.13 : `pip check` réussi ; Ruff réussi ; Black : 65 fichiers
+  inchangés.
+- Pytest complet : **180 passés, 2 ignorés, 1 avertissement**, couverture
+  **82 %** (1 778 statements, 313 non couverts). L'avertissement est une
+  dépréciation Starlette TestClient/httpx.
+- Sélection MLflow sans embeddings : « règles a priori alpha=0.3 » retenue ;
+  NDCG@5 validation **0.746**, test **0.656**, seuil **0.60** atteint.
+- JMeter 5.6.3 sur Java 17 local : **200 requêtes, 0 erreur**, moyenne
+  **127,57 ms**, P95 **221 ms** ; taux d'erreur maximal 1 % et P95 maximal
+  500 ms respectés. Les runs Actions historiques ont exécuté JMeter sur Java
+  21.
+- La sortie complète est archivée sous
+  `docs/evidence/monitoring-integration/final-local-quality.txt`,
+  `final-mlflow.txt`, `final-jmeter-output.txt` et
+  `final-jmeter-results.jtl`.
+
+### Monitoring Docker/Grafana
+
+La stack Docker active a été réutilisée sans arrêter de conteneur. L'API a
+répondu `{"status":"ok"}` à `/health`; Prometheus a signalé
+`ematching-api` `up` sur `host.docker.internal:8000/metrics`, avec
+`min(up{job="ematching-api"}) = 1` et
+`sum(ematching_matchings_total) = 204` après le test JMeter. Les résultats
+bruts sont dans `docs/evidence/monitoring-integration/final-prometheus-*` et
+`final-monitoring-verification.txt`.
+
+Les preuves Grafana réelles de la phase 2 restent : datasource `OK`, dashboard
+`ematching-prod` à neuf panneaux, requête `up=1`, compteur `4` avant JMeter et
+capture d'écran. La tentative de relecture de l'API Grafana sans
+authentification pendant cette passe a répondu HTTP 401 ; les identifiants
+n'ont pas été recherchés ni modifiés. Le compteur 204 est une lecture directe
+Prometheus, pas une nouvelle valeur vérifiée via Grafana.
+
+### Package Azure — validation locale uniquement
+
+Le package final a été construit (ZIP **129 902 octets**), testé par
+`unzip -t`, installé dans un venv Python 3.11.13 isolé et vérifié par
+`shasum -a 256 -c` (**OK**). SHA-256 :
+
+```text
+112599461998d231f7e70edf0b9dc3663808c132f2aa3b5af90774a93a412b4d
+```
+
+`pip check` a réussi, 7/7 ressources runtime étaient présentes, et Psycopg
+3.3.10 utilisait `binary`. Les smoke tests du package ont validé `/health`,
+`/ready`, `/docs`, une prédiction synthétique et `/metrics` (14 familles
+Prometheus valides). Le test local a utilisé le port 18473, ensuite libéré.
+Aucune ressource Azure n'a été créée et aucun déploiement n'a été lancé ;
+`AZURE_DEPLOY_ENABLED=false` reste inchangé. Les preuves sont les fichiers
+`final-azure-*` dans le dossier d'évidence.
+
+### GitHub Actions et blocages externes
+
+Aucun run Actions n'existe pour la branche dédiée ni pour le commit
+`a551520`. Les derniers runs disponibles, #5 et #6, ont été lancés sur
+`35c42ff` de `integration/cicd-quality-mlops`. Ils ont réussi pour Quality,
+Tests, Production smoke, JMeter et MLflow ; SonarQube a échoué avant analyse,
+car `SONAR_HOST_URL` et `SONAR_TOKEN` n'étaient pas définis. L'analyse et la
+Quality Gate n'ont pas été exécutées et la préparation du déploiement a été
+ignorée. Le workflow contient `workflow_dispatch`, mais les outils GitHub
+disponibles dans cette session étaient en lecture seule pour les exécutions ;
+aucun dispatch n'a donc été effectué.
+
+- Run #5 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50678945591
+- Run #6 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50679111683
+- PR #11 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/11
+- PR #12 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/12
+
+Actions manuelles restantes : configurer les paramètres SonarQube via le
+gestionnaire de secrets/variables puis déclencher le workflow sur la branche
+dédiée. Les outils GitHub de cette session ne proposaient ni dispatch
+Actions ni création de PR ; il reste à ouvrir la PR intermédiaire vers la
+branche qualité et à la faire examiner avant toute mise à jour de la PR #11.
+Obtenir l'attribution de quota App Service auprès de l'institution avant tout
+déploiement autorisé ; faire valider Psycopg par l'équipe IT sur Windows sans
+désactiver Smart App Control. Le sujet/grille originale du TP n'étant pas
+présent dans le dépôt, la conformité à des exigences externes non documentées
+reste à confirmer avec cette grille.
+
+Le détail des commandes et fichiers de preuve est dans
+`docs/evidence/monitoring-integration/phase-2.md`. Le rapport LaTeX et la
+présentation ont été mis à jour avec les résultats finaux réels. Le rapport a
+été recompilé en PDF local de 12 pages ; `final-latex-validation.txt` conserve
+le journal de cette compilation.

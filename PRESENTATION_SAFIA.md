@@ -74,7 +74,7 @@ aux exécutions GitHub Actions. »
 
 **À afficher**
 
-- **179 tests réussis**, **3 ignorés**, **1 avertissement**.
+- **180 tests réussis**, **2 ignorés**, **1 avertissement**.
 - Couverture mesurée : **82 %**.
 - `pip check` : aucune dépendance cassée.
 - Ruff : réussi ; Black : **65 fichiers inchangés**.
@@ -98,15 +98,19 @@ ignorés et un avertissement est signalé, sans masquer les échecs. »
 - Datasource Grafana : `OK`.
 - Dashboard provisionné : **9 panneaux**.
 - Cible `ematching-api` : **UP** (`min(up)=1`).
-- Trois prédictions synthétiques HTTP 200 ; compteur de matching observé : **4**.
+- Capture Grafana de phase 2 : `min(up)=1`, compteur **4**, dashboard à 9 panneaux.
+- Après JMeter, Prometheus a retourné `min(up)=1` et un compteur de **204**.
 - Capture réelle : `docs/evidence/monitoring-integration/screenshots/grafana-dashboard.png`.
 
 **Illustration recommandée**
 
-- Utiliser la capture réelle ci-dessus.
-- Indiquer oralement que le compteur 4 comprend un smoke test préalable et les
-  trois requêtes synthétiques ; le panneau d'erreur « No data » indique qu'aucun
-  5xx n'a été généré pendant le scénario, pas une disponibilité de production.
+- Utiliser la capture réelle ci-dessus ; elle précède le scénario JMeter et
+  affiche alors le compteur 4.
+- Le contrôle final Prometheus direct a retourné 204 après JMeter. La nouvelle
+  consultation de l'API Grafana sans authentification a reçu HTTP 401 ; ne pas
+  présenter 204 comme une valeur relue dans Grafana.
+- Le panneau d'erreur « No data » indique qu'aucun 5xx n'a été généré pendant
+  le scénario de capture, pas une disponibilité de production.
 
 **Explication orale**
 
@@ -119,13 +123,13 @@ personnelles comme labels. »
 
 **À afficher**
 
-- ZIP construit : **129 896 octets**, contenu contrôlé.
+- ZIP reconstruit : **129 902 octets**, contenu contrôlé.
 - Installation isolée sous Python 3.11.13 ; `pip check` réussi.
 - Ressources runtime : **7/7** présentes.
 - Smoke tests : `/health`, `/ready`, `/docs`, prédiction (3 recommandations),
   `/metrics` réussis.
 - SHA-256 :
-  `b26e0c887b1692035e3a9dac622e55d9d7e790a8343221e5ea2a4805fc0b03d7`.
+  `112599461998d231f7e70edf0b9dc3663808c132f2aa3b5af90774a93a412b4d`.
 
 **Illustration recommandée**
 
@@ -142,11 +146,15 @@ package, mais ne constitue pas un déploiement ni une validation Azure. »
 
 **À afficher**
 
-- Dernier run Actions documenté : commit antérieur `c362a28`.
-- Jobs qualité, tests, smoke production, JMeter et MLflow réussis sur ce run.
+- Runs Actions #5 et #6 : commit antérieur `35c42ff` sur
+  `integration/cicd-quality-mlops`.
+- Quality, tests, smoke production, JMeter et MLflow ont réussi sur ces runs.
 - SonarQube non exécuté : `SONAR_HOST_URL` et `SONAR_TOKEN` absents.
 - Quota App Service F1 institutionnel documenté à **zéro**.
-- Aucun run Actions revendiqué pour le commit intégré `f10872a`.
+- Aucun run Actions disponible pour `integration/cicd-quality-mlops-monitoring`
+  ni pour son commit `a551520`.
+- Le dispatch manuel est requis ; aucun outil d'écriture GitHub n'était
+  disponible dans cette session.
 
 **Illustration recommandée**
 
@@ -157,10 +165,10 @@ package, mais ne constitue pas un déploiement ni une validation Azure. »
 
 **Explication orale**
 
-« Les contrôles locaux ont réussi. Le dernier run distant connu concerne un
-commit précédent et a bloqué à la configuration Sonar avant l'analyse ; la
-Quality Gate n'a donc pas rendu de verdict. Le quota empêche de créer l'App
-Service. »
+« Les contrôles locaux ont réussi. Les runs distants disponibles concernent un
+commit précédent ; ils ont bloqué à la configuration Sonar avant analyse, donc
+la Quality Gate n'a pas rendu de verdict sur la branche intégrée. Le quota
+empêche de créer l'App Service. »
 
 ## Diapositive 8 — Conclusion et prochaines étapes
 
@@ -169,7 +177,8 @@ Service. »
 - Correctifs et preuves publiés sur la branche d'intégration dédiée.
 - Pas de modification de `main`, pas de force push, pas de déploiement Azure.
 - Priorités externes : configurer SonarQube et résoudre le quota Azure.
-- Faire exécuter le workflow sur le commit intégré et faire valider Windows par
+- Configurer SonarQube et lancer le workflow sur la branche dédiée ; faire
+  examiner la PR vers la branche d'intégration et faire valider Windows par
   l'équipe IT.
 
 **Illustration recommandée**

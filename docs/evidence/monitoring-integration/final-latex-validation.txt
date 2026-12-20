@@ -1,0 +1,9 @@
+Command:
+latexmk -C -outdir=/tmp/ematching-final-validation-20261220/latex RAPPORT_FINAL_SAFIA.tex
+latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=/tmp/ematching-final-validation-20261220/latex RAPPORT_FINAL_SAFIA.tex
+
+Result: PASS. PDF generated with 12 pages (420260 bytes).
+The first LaTeX pass requested updated cross-references; latexmk reran the
+document and reported all targets up to date. The final pass had no overfull
+boxes or fatal errors.
+PDF location: /tmp/ematching-final-validation-20261220/latex/RAPPORT_FINAL_SAFIA.pdf
