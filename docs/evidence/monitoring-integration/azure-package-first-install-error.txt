@@ -1,0 +1,7 @@
+WARNING: Requirement './ematching_anapec-0.1.0-py3-none-any.whl' looks like a filename, but the file does not exist
+Processing ./ematching_anapec-0.1.0-py3-none-any.whl (from -r /tmp/ematching-monitoring-final-package/unpacked/requirements.txt (line 109))
+ERROR: Could not install packages due to an OSError: [Errno 2] No such file or directory: '/Users/safiatirar/Desktop/EMSI/5IIR/Déploiement/projet/E-MATCHING-ANAPEC/ematching_anapec-0.1.0-py3-none-any.whl'
+
+
+[notice] A new release of pip is available: 25.1.1 -> 26.3.1
+[notice] To update, run: /private/tmp/ematching-monitoring-final-package/venv/bin/python -m pip install --upgrade pip

@@ -987,3 +987,95 @@ phase 2 sur instruction de l'équipe. Aucun package Azure ni déploiement n'a
 
 Prochaine tâche : phase 2 des validations reportées, puis compléter les
 preuves Grafana et le rapport LaTeX avant toute publication de la branche.
+
+## Phase 15 — Finalisation des preuves et livrables Safia
+
+Date de validation : 20 décembre 2026. Branche :
+`integration/cicd-quality-mlops-monitoring`. Le commit de correction applicatif
+`f10872a` est publié sur cette branche. Les livrables de cette phase sont
+publiés dans un commit documentaire ultérieur de la même branche. `main`,
+`feature/monitoring` et les branches de consolidation n'ont pas été modifiées.
+
+### Résultats locaux sur la version intégrée
+
+- Environnement propre Python 3.11.13 : `pip check` sans dépendance cassée,
+  Ruff réussi, Black indique 65 fichiers inchangés.
+- Suite Pytest complète : 179 réussis, 3 ignorés, 1 avertissement ; couverture
+  82 %. Ces résultats concernent la branche intégrée locale ; ils ne sont pas
+  un résultat GitHub Actions.
+- MLflow, exécuté localement sans embeddings sur les données du projet :
+  « règles a priori alpha=0.3 » retenue ; NDCG@5 de validation 0.746 et de test
+  0.656, seuil du test 0.60 atteint. La sortie complète est conservée dans
+  `docs/evidence/monitoring-integration/mlflow-selection.log`.
+
+### Grafana et Prometheus — preuves réelles
+
+Les services déjà lancés ont été réutilisés ; trois prédictions synthétiques
+ont répondu HTTP 200 avec deux recommandations chacune. La datasource
+Prometheus a répondu `status: OK`. Le dashboard provisionné
+`ematching-prod` s'est rendu dans Grafana et comprend neuf panneaux. Les
+requêtes exécutées depuis l'API Grafana ont retourné `min(up{job="ematching-api"})`
+= 1 et `sum(ematching_matchings_total)` = 4. Le compteur comprend le smoke test
+de phase 1 puis les trois prédictions synthétiques de cette phase. L'API
+Prometheus a indiqué la cible `ematching-api` `health: up` sur
+`http://host.docker.internal:8000/metrics`.
+
+La capture réelle, les réponses JSON et le relevé des contrôles sont dans
+`docs/evidence/monitoring-integration/`. Le panneau de taux d'erreur affiche
+« No data » en l'absence de réponses HTTP 5xx dans ces requêtes ; ce n'est pas
+un résultat d'erreur. L'environnement Docker local a résolu
+`host.docker.internal` grâce à `host-gateway`. Ce constat ne garantit pas les
+montages Docker Desktop depuis tous les répertoires ni les variations de
+résolution entre systèmes. Aucun contournement de Windows Smart App Control
+n'a été appliqué.
+
+### Package Azure — validation locale, aucun déploiement
+
+Le script `deployment/build_azure_package.sh` a généré localement un ZIP de
+129 896 octets, contenant le verrou de production, le wheel et le lanceur.
+Le ZIP a passé `unzip -t`. Empreinte SHA-256 :
+
+```text
+b26e0c887b1692035e3a9dac622e55d9d7e790a8343221e5ea2a4805fc0b03d7
+```
+
+Le checksum a été revérifié avec `shasum -a 256 -c`. Dans un environnement
+isolé Python 3.11.13, `pip check` n'a signalé aucun conflit, les sept ressources
+runtime du wheel étaient présentes, et les versions observées étaient
+`psutil 7.2.2`, `prometheus-client 0.27.0` et `psycopg 3.3.10 (binary)`.
+Depuis le package installé, `/health`, `/ready`, `/docs`, une prédiction
+synthétique (trois recommandations) et `/metrics` ont réussi.
+
+Un premier essai d'installation a été lancé depuis la racine du dépôt alors
+que le verrou référence le wheel par chemin relatif. Il a échoué parce que le
+wheel était absent de ce répertoire de travail. L'installation a ensuite été
+exécutée depuis le répertoire extrait du ZIP, comme attendu pour ce chemin
+relatif ; installation et smoke tests ont réussi. L'erreur de commande initiale
+est archivée, sans modification ni contournement du package.
+
+Le quota App Service F1 institutionnel documenté est nul dans les régions
+examinées ; il bloque la création de l'instance Azure. Aucun service, identité
+ou autre ressource Azure n'a été créé, aucun déploiement distant n'a été lancé
+et `AZURE_DEPLOY_ENABLED` reste `false`.
+
+Le rapport LaTeX `RAPPORT_FINAL_SAFIA.tex` a été compilé localement avec
+`latexmk -pdf -interaction=nonstopmode -halt-on-error` ; le document est prêt
+à être importé dans Overleaf avec son image référencée. La présentation de
+huit diapositives et les notes orales sont dans `PRESENTATION_SAFIA.md`.
+
+### GitHub Actions et blocages externes
+
+Les contrôles locaux ci-dessus ne sont pas des validations GitHub Actions. Le
+dernier run documenté avant cette branche, sur `c362a28`, a réussi pour
+`quality`, `tests`, `production-smoke`, JMeter et MLflow ; il a échoué à l'étape
+de configuration SonarQube avant analyse, car `SONAR_HOST_URL` et `SONAR_TOKEN`
+n'étaient pas configurés. La Quality Gate n'a donc pas été évaluée et le
+packaging conditionné par les jobs obligatoires a été ignoré. Aucun run
+GitHub Actions n'est revendiqué pour le commit intégré `f10872a`. La
+configuration du workflow n'inclut pas cette branche dans ses déclencheurs
+automatiques de push ou de pull request ; un lancement manuel est requis.
+
+Les preuves, les commandes et les limites sont détaillées dans
+`docs/evidence/monitoring-integration/phase-2.md`. Le rapport Overleaf et les
+notes de présentation sont `RAPPORT_FINAL_SAFIA.tex` et
+`PRESENTATION_SAFIA.md`.

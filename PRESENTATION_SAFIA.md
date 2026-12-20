@@ -1,0 +1,188 @@
+# Présentation — Contribution DevOps et monitoring
+
+Support de 8 diapositives. Les chiffres ci-dessous proviennent des validations
+locales ou des runs antérieurs explicitement identifiés. Ne pas présenter les
+résultats locaux comme un statut GitHub Actions ou Azure.
+
+## Diapositive 1 — Contexte et objectif
+
+**À afficher**
+
+- E-Matching ANAPEC : API FastAPI de recommandation d'offres.
+- Objectif de ma contribution : rendre l'intégration reproductible,
+  observable et préparée à une livraison contrôlée.
+- Branche dédiée : `integration/cicd-quality-mlops-monitoring`.
+
+**Illustration recommandée**
+
+- Schéma simple : API → moteur `Recommender` → Prometheus → Grafana.
+- N'utiliser que la topologie présente dans le dépôt ; éviter des icônes ou
+  ressources Azure qui laisseraient croire à un déploiement.
+
+**Explication orale**
+
+« Mon périmètre porte sur l'industrialisation : dépendances verrouillées,
+contrôles de qualité, packaging et supervision. Le déploiement distant reste
+désactivé tant que les blocages de quota et de configuration externe ne sont
+pas levés. »
+
+## Diapositive 2 — Dépendance manquante : diagnostic et correction
+
+**À afficher**
+
+- Cause observée au démarrage : `ModuleNotFoundError: psutil`.
+- `metrics.py` importe `psutil` et `prometheus_client` au chargement.
+- Versions ajoutées aux dépendances de production et aux trois verrous :
+  `psutil 7.2.2`, `prometheus-client 0.27.0`.
+- Psycopg conservé à `3.3.10` avec l'implémentation `binary`.
+
+**Illustration recommandée**
+
+- Extrait de la table des dépendances dans `pyproject.toml`, avant/après si
+  cette capture historique est disponible ; sinon afficher les trois versions
+  verrouillées, sans fabriquer de capture.
+
+**Explication orale**
+
+« L'erreur venait d'une dépendance runtime absente des manifestes, pas d'un
+problème Prometheus. La correction est dans la source des dépendances puis
+propagée dans les fichiers verrouillés. Je n'ai pas modifié les versions
+Psycopg ni contourné Smart App Control sous Windows. »
+
+## Diapositive 3 — Chaîne CI/CD et garde-fous
+
+**À afficher**
+
+- Quality : `pip check`, Ruff, Black.
+- Tests : Pytest et rapports de couverture.
+- Contrôles en aval : smoke production, SonarQube, JMeter, MLflow.
+- Packaging/déploiement conditionnés par les contrôles requis.
+- `AZURE_DEPLOY_ENABLED=false`; aucun contrôle désactivé.
+
+**Illustration recommandée**
+
+- Diagramme du workflow dans `docs/ci.md`, en mettant en évidence les
+  dépendances entre jobs et la barrière SonarQube.
+
+**Explication orale**
+
+« Le pipeline est conçu pour échouer explicitement si une barrière requise
+échoue ou manque. Les résultats locaux que je présente ne se substituent pas
+aux exécutions GitHub Actions. »
+
+## Diapositive 4 — Validation locale de la version intégrée
+
+**À afficher**
+
+- **179 tests réussis**, **3 ignorés**, **1 avertissement**.
+- Couverture mesurée : **82 %**.
+- `pip check` : aucune dépendance cassée.
+- Ruff : réussi ; Black : **65 fichiers inchangés**.
+- Environnement local propre sous Python 3.11.13.
+
+**Illustration recommandée**
+
+- Capture ou extrait vérifiable du journal
+  `docs/evidence/monitoring-integration/quality-and-tests.log`.
+
+**Explication orale**
+
+« Ces mesures sont celles du run local complet sur la version intégrée.
+Elles ne représentent pas une exécution CI distante. Trois tests ont été
+ignorés et un avertissement est signalé, sans masquer les échecs. »
+
+## Diapositive 5 — Monitoring : preuve Prometheus et Grafana
+
+**À afficher**
+
+- Datasource Grafana : `OK`.
+- Dashboard provisionné : **9 panneaux**.
+- Cible `ematching-api` : **UP** (`min(up)=1`).
+- Trois prédictions synthétiques HTTP 200 ; compteur de matching observé : **4**.
+- Capture réelle : `docs/evidence/monitoring-integration/screenshots/grafana-dashboard.png`.
+
+**Illustration recommandée**
+
+- Utiliser la capture réelle ci-dessus.
+- Indiquer oralement que le compteur 4 comprend un smoke test préalable et les
+  trois requêtes synthétiques ; le panneau d'erreur « No data » indique qu'aucun
+  5xx n'a été généré pendant le scénario, pas une disponibilité de production.
+
+**Explication orale**
+
+« Prometheus résout l'API via `host.docker.internal` dans l'environnement
+Docker testé. Grafana interroge réellement la datasource et rend le dashboard.
+Les requêtes sont synthétiques et les métriques n'exposent pas de données
+personnelles comme labels. »
+
+## Diapositive 6 — Package Azure validé localement
+
+**À afficher**
+
+- ZIP construit : **129 896 octets**, contenu contrôlé.
+- Installation isolée sous Python 3.11.13 ; `pip check` réussi.
+- Ressources runtime : **7/7** présentes.
+- Smoke tests : `/health`, `/ready`, `/docs`, prédiction (3 recommandations),
+  `/metrics` réussis.
+- SHA-256 :
+  `b26e0c887b1692035e3a9dac622e55d9d7e790a8343221e5ea2a4805fc0b03d7`.
+
+**Illustration recommandée**
+
+- Afficher `azure-package-manifest.txt` et
+  `azure-package-sha256-verification.txt`, ou une capture du terminal réelle.
+
+**Explication orale**
+
+« J'ai construit puis installé le ZIP hors du dépôt, et revérifié son empreinte.
+Le démarrage et les endpoints ont été testés localement. Cela valide le
+package, mais ne constitue pas un déploiement ni une validation Azure. »
+
+## Diapositive 7 — Résultats CI et blocages externes
+
+**À afficher**
+
+- Dernier run Actions documenté : commit antérieur `c362a28`.
+- Jobs qualité, tests, smoke production, JMeter et MLflow réussis sur ce run.
+- SonarQube non exécuté : `SONAR_HOST_URL` et `SONAR_TOKEN` absents.
+- Quota App Service F1 institutionnel documenté à **zéro**.
+- Aucun run Actions revendiqué pour le commit intégré `f10872a`.
+
+**Illustration recommandée**
+
+- Capture réelle du run GitHub antérieur si disponible ; distinguer visuellement
+  ce run du commit actuel.
+- À défaut, utiliser un tableau à deux colonnes « local » / « GitHub Actions »,
+  sans simuler l'interface GitHub.
+
+**Explication orale**
+
+« Les contrôles locaux ont réussi. Le dernier run distant connu concerne un
+commit précédent et a bloqué à la configuration Sonar avant l'analyse ; la
+Quality Gate n'a donc pas rendu de verdict. Le quota empêche de créer l'App
+Service. »
+
+## Diapositive 8 — Conclusion et prochaines étapes
+
+**À afficher**
+
+- Correctifs et preuves publiés sur la branche d'intégration dédiée.
+- Pas de modification de `main`, pas de force push, pas de déploiement Azure.
+- Priorités externes : configurer SonarQube et résoudre le quota Azure.
+- Faire exécuter le workflow sur le commit intégré et faire valider Windows par
+  l'équipe IT.
+
+**Illustration recommandée**
+
+- Frise « réalisé localement → validation CI à obtenir → Azure après quota et
+  autorisation ».
+- Utiliser uniquement des statuts réels ; ne pas colorer une étape distante
+  comme réussie.
+
+**Explication orale**
+
+« La contribution livre une base vérifiée et reproductible avec une observabilité
+réelle en local. Les limites sont explicites : pas de Quality Gate actuelle
+pour ce commit, pas de ressource Azure et pas de résultat Windows. La suite
+dépend de la configuration et des autorisations externes, pas d'un
+contournement technique. »

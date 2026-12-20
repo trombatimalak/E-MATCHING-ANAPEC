@@ -48,8 +48,19 @@ effectué par les validations locales.
 
 ## État de validation
 
-Les résultats réellement obtenus, les commandes, les limites et les fichiers
-de preuve sont consignés dans
-[`evidence/monitoring-integration/phase-1.md`](./evidence/monitoring-integration/phase-1.md).
-La validation Grafana de requêtes et du tableau de bord, les tests complets
-JMeter/MLflow et la construction du package Azure restent une phase séparée.
+Les résultats de l'intégration et les preuves machine sont conservés dans
+[`evidence/monitoring-integration/phase-1.md`](./evidence/monitoring-integration/phase-1.md)
+et [`evidence/monitoring-integration/phase-2.md`](./evidence/monitoring-integration/phase-2.md).
+La datasource Grafana a répondu `OK`, le dashboard provisionné a rendu neuf
+panneaux, la cible Prometheus est restée `UP` et les requêtes synthétiques ont
+fait évoluer le compteur de matching à 4. Une capture du dashboard et les
+réponses d'API sont archivées dans le dossier de preuves.
+
+La suite locale intégrée compte 179 tests réussis, 3 ignorés, 1 avertissement
+et 82 % de couverture. Le package ZIP a été construit et installé dans un
+environnement isolé Python 3.11 ; ses smoke tests et `/metrics` ont réussi et
+son SHA-256 a été vérifié. Ces résultats sont locaux : ils ne signifient ni
+qu'une exécution GitHub Actions a validé cette branche, ni qu'un déploiement
+Azure a eu lieu. Le quota App Service documenté bloque la création d'instance,
+et les variables/secrets SonarQube requis manquaient lors du dernier run CI
+documenté. Aucun déploiement Azure n'a été effectué.
