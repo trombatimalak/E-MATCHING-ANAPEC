@@ -228,3 +228,20 @@ jobs:
           path: ${{ runner.temp }}/ematching-artifacts/
           if-no-files-found: ignore
           retention-days: 14
+
+  continuous-deployment:
+    name: Continuous deployment preparation
+    needs:
+      - production-smoke
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-azure.yml
+    with:
+      deploy_enabled: ${{ vars.AZURE_DEPLOY_ENABLED == 'true' }}
+      webapp_name: ${{ vars.AZURE_WEBAPP_NAME }}
+      webapp_url: ${{ vars.AZURE_WEBAPP_URL }}
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

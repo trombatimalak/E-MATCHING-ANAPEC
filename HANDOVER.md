@@ -591,6 +591,47 @@ Limite : la syntaxe et les commandes peuvent être validées localement, mais la
 compatibilité Linux et le statut du pipeline exigent une exécution réelle sur
 GitHub Actions. SonarQube, MLflow, JMeter et Azure restent hors de cette phase.
 
+## Phase 12 — Préparation du déploiement continu Azure
+
+Branche : `feature/cicd-azure`, depuis le pipeline CI validé au commit
+`c99cec2`.
+
+Travail préparé :
+
+- constructeur `deployment/build_azure_package.sh` produisant un ZIP minimal ;
+- wheel installé par Oryx depuis le verrou de production placé à la racine ;
+- workflow réutilisable avec packaging, connexion OIDC, déploiement App Service
+  et smoke tests distants ;
+- installation et smoke test du ZIP exact avant sa publication comme artefact ;
+- appel du workflow seulement après `quality`, `tests` et `production-smoke` ;
+- déploiement désactivé par défaut, limité aux push sur `main` et conditionné
+  par `AZURE_DEPLOY_ENABLED=true` ;
+- documentation de la construction Oryx, du démarrage, des secrets, des
+  variables et de la future identité fédérée.
+
+Limites : aucune ressource, identité, autorisation ou valeur GitHub n'a été
+créée. Le quota App Service F1 institutionnel est nul et bloque tout déploiement
+réel. SonarQube, MLflow et JMeter restent réservés à leurs phases respectives.
+
+Validations locales exécutées le 20 décembre 2026 :
+
+- ZIP de 124 854 octets contenant exactement le verrou de production, le wheel
+  `ematching_anapec-0.1.0-py3-none-any.whl` et le lanceur de production ;
+- présence des sept ressources runtime contrôlée dans le wheel ;
+- installation du ZIP hors du dépôt dans un environnement Python 3.11.13
+  neuf, `pip check` réussi et ressources chargées depuis le préfixe installé ;
+- absence de Streamlit, PyTorch, Transformers et Sentence Transformers dans
+  cet environnement de production ;
+- API en mode léger démarrée depuis l'archive : `/health`, `/ready`, `/docs` et
+  la prédiction synthétique ont réussi ; smoke test arrêté : code 1 attendu ;
+- environnement de développement Python 3.11.13 neuf : `pip check`, Ruff et
+  Black réussis ; 126 tests réussis, 2 intégrations PostgreSQL ignorées et
+  couverture indicative de 78 % ;
+- syntaxe YAML analysée, syntaxe POSIX contrôlée et `git diff --check` réussi.
+
+La validation YAML locale ne remplace pas l'exécution GitHub Actions. Le job de
+déploiement n'a pas été exécuté et aucune réussite Azure n'est revendiquée.
+
 ## État de livraison GitHub
 
 Branches publiées le 8 décembre 2026 :

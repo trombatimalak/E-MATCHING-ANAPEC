@@ -20,7 +20,7 @@ du jeton GitHub sont limitées à `contents: read`.
 
 ```text
 quality ──┐
-          ├──> production-smoke
+          ├──> production-smoke ──> Azure package ──> Azure deploy (désactivé)
 tests ───┘
 ```
 
@@ -83,6 +83,12 @@ Les étapes d'upload utilisent `always()` et tentent donc de publier les fichier
 disponibles même si la validation précédente a échoué. L'absence d'un fichier
 n'efface pas l'échec qui l'a causé.
 
+Après réussite des trois jobs, le workflow réutilisable de déploiement construit
+également `azure-deployment-package`. Le ZIP publié est d'abord installé dans
+un environnement Python 3.11 neuf et soumis aux smoke tests sans accès à Azure.
+Son job de déploiement reste ignoré par défaut et ses conditions sont
+documentées dans `docs/azure_deployment.md`.
+
 ## Critères de réussite
 
 Le pipeline est réussi uniquement si :
@@ -112,7 +118,7 @@ Les travaux suivants restent volontairement hors de ce premier pipeline :
 - analyse SonarQube et politique de couverture, sous la responsabilité d'Imane ;
 - suivi d'expériences MLflow ;
 - tests de charge JMeter ;
-- construction d'image et déploiement Azure.
+- construction d'image applicative.
 
 Ils devront être ajoutés comme jobs ou workflows distincts, avec leurs propres
 dépendances et secrets, sans affaiblir les validations existantes.

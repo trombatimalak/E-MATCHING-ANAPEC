@@ -1,0 +1,209 @@
+name: Azure App Service deployment
+
+on:
+  workflow_call:
+    inputs:
+      deploy_enabled:
+        description: Allow an Azure deployment after all CI jobs have succeeded
+        required: true
+        type: boolean
+      webapp_name:
+        description: Existing Azure App Service application name
+        required: false
+        type: string
+      webapp_url:
+        description: HTTPS base URL used by post-deployment smoke tests
+        required: false
+        type: string
+    secrets:
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_TENANT_ID:
+        required: false
+      AZURE_SUBSCRIPTION_ID:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Azure deployment package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Build minimal Azure ZIP package
+        env:
+          PYTHON_BIN: python
+        run: |
+          deployment/build_azure_package.sh "$RUNNER_TEMP/ematching-azure.zip"
+          sha256sum "$RUNNER_TEMP/ematching-azure.zip" \
+            > "$RUNNER_TEMP/ematching-azure.zip.sha256"
+
+      - name: Install and verify exact Azure ZIP package
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime_dir="$RUNNER_TEMP/azure-package-runtime"
+          python -m venv "$RUNNER_TEMP/azure-package-venv"
+          unzip -q "$RUNNER_TEMP/ematching-azure.zip" -d "$runtime_dir"
+          cd "$runtime_dir"
+          "$RUNNER_TEMP/azure-package-venv/bin/python" -m pip install \
+            -r requirements.txt
+          "$RUNNER_TEMP/azure-package-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/azure-package-venv/bin/python" - <<'PY'
+          import importlib.util
+          import sys
+          from pathlib import Path
+
+          from ematching.data import PROJECT_ROOT
+
+          if PROJECT_ROOT != Path(sys.prefix):
+              raise SystemExit(
+                  f"Package resources are not loaded from sys.prefix: {PROJECT_ROOT}"
+              )
+          required = (
+              "config/business_rules.toml",
+              "config/matching.toml",
+              "config/matching_learned_e5-small.toml",
+              "config/matching_learned_qwen3-0.6b.toml",
+              "data/lexicon/skills_synonyms.csv",
+              "data/processed/offers.csv",
+              "data/processed/skills_referential.csv",
+          )
+          missing = [item for item in required if not (PROJECT_ROOT / item).is_file()]
+          if missing:
+              raise SystemExit(f"Missing installed runtime resources: {missing}")
+          forbidden = ("streamlit", "torch", "transformers", "sentence_transformers")
+          installed = [name for name in forbidden if importlib.util.find_spec(name)]
+          if installed:
+              raise SystemExit(f"Forbidden production dependencies installed: {installed}")
+          print("The exact Azure ZIP package is installable and complete.")
+          PY
+
+      - name: Smoke test exact Azure ZIP package
+        shell: bash
+        working-directory: ${{ runner.temp }}/azure-package-runtime
+        env:
+          EMATCHING_MODEL: none
+          PORT: "8000"
+          PYTHON_BIN: ${{ runner.temp }}/azure-package-venv/bin/python
+        run: |
+          set -euo pipefail
+          server_pid=""
+          cleanup() {
+            if [[ -n "$server_pid" ]] && kill -0 "$server_pid" 2>/dev/null; then
+              kill -TERM "$server_pid"
+              wait "$server_pid" || true
+            fi
+          }
+          trap cleanup EXIT INT TERM
+          deployment/startup.sh >"$RUNNER_TEMP/azure-package-api.log" 2>&1 &
+          server_pid=$!
+          "$PYTHON_BIN" "$GITHUB_WORKSPACE/deployment/smoke_tests.py" \
+            --base-url http://127.0.0.1:8000 \
+            --request-timeout 5 \
+            --wait-timeout 60
+
+      - name: Confirm validated ZIP is unchanged
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check ematching-azure.zip.sha256
+
+      - name: Upload Azure deployment package
+        uses: actions/upload-artifact@v7
+        with:
+          name: azure-deployment-package
+          path: ${{ runner.temp }}/ematching-azure.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Deploy and verify Azure App Service
+    needs: package
+    if: >-
+      inputs.deploy_enabled &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate deployment configuration
+        shell: bash
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_WEBAPP_NAME: ${{ inputs.webapp_name }}
+          AZURE_WEBAPP_URL: ${{ inputs.webapp_url }}
+        run: |
+          set -euo pipefail
+          for name in \
+            AZURE_CLIENT_ID \
+            AZURE_TENANT_ID \
+            AZURE_SUBSCRIPTION_ID \
+            AZURE_WEBAPP_NAME \
+            AZURE_WEBAPP_URL
+          do
+            if [[ -z "${!name}" ]]; then
+              echo "Required deployment setting is missing: $name" >&2
+              exit 1
+            fi
+          done
+          if [[ "$AZURE_WEBAPP_URL" != https://* ]]; then
+            echo "AZURE_WEBAPP_URL must use HTTPS." >&2
+            exit 1
+          fi
+
+      - name: Check out smoke test
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download Azure deployment package
+        uses: actions/download-artifact@v8
+        with:
+          name: azure-deployment-package
+          path: ${{ runner.temp }}/azure-package
+
+      - name: Azure login with OIDC
+        id: azure-login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy ZIP to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ inputs.webapp_name }}
+          package: ${{ runner.temp }}/azure-package/ematching-azure.zip
+          startup-command: sh deployment/startup.sh
+
+      - name: Run post-deployment smoke tests
+        env:
+          EMATCHING_API_URL: ${{ inputs.webapp_url }}
+        run: >-
+          python deployment/smoke_tests.py
+          --request-timeout 10
+          --wait-timeout 180
+
+      - name: Azure logout
+        if: ${{ always() }}
+        continue-on-error: true
+        run: az logout
