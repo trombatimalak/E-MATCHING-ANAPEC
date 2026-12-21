@@ -1,9 +1,10 @@
 # Déploiement continu Azure App Service
 
-Cette préparation cible une Web App Linux Python 3.11 existante. Elle ne crée
-aucune ressource Azure, identité, autorisation ou valeur GitHub. Le déploiement
-reste désactivé tant que la variable GitHub `AZURE_DEPLOY_ENABLED` n'est pas
-explicitement égale à `true`.
+Cette livraison cible la Web App Linux Python 3.11
+`ematching-anapec-api-dev`, créée sur le plan gratuit F1
+`asp-ematching-anapec-dev` en Denmark East. Le déploiement reste désactivé tant
+que la variable GitHub `AZURE_DEPLOY_ENABLED` n'est pas explicitement égale à
+`true`.
 
 ## Architecture du pipeline
 
@@ -58,10 +59,10 @@ dans `pyproject.toml`.
 
 ## Construction Oryx et démarrage
 
-Avant un premier déploiement, configurer la Web App existante avec :
+La Web App est configurée avec :
 
 ```text
-SCM_DO_BUILD_DURING_DEPLOYMENT=1
+SCM_DO_BUILD_DURING_DEPLOYMENT=true
 ```
 
 Oryx trouve `requirements.txt` à la racine du ZIP, installe les dépendances
@@ -71,7 +72,7 @@ environnement virtuel local n'est inclus dans l'archive.
 Commande de démarrage Azure :
 
 ```bash
-sh deployment/startup.sh
+bash deployment/startup.sh
 ```
 
 Le script lit le port injecté par App Service et démarre
@@ -84,34 +85,41 @@ Qwen. Ce n'est pas un choix définitif de production : le modèle final sera
 configuré après validation MLflow. Ne pas définir `EMATCHING_DATABASE_URL`
 tant que PostgreSQL cloud n'est pas disponible.
 
-## Configuration GitHub future
+`deployment/startup.sh` se trouve bien sous `deployment/` à la racine du ZIP.
+Le script est POSIX, donc `sh` fonctionnerait également, mais la documentation
+reprend la commande réellement enregistrée dans App Service.
 
-Créer les secrets GitHub suivants avec les vraies valeurs de l'identité Azure,
-sans secret client :
+`ENABLE_ORYX_BUILD` et `WEBSITE_RUN_FROM_PACKAGE` ne sont pas définis. Cette
+absence est volontaire : le ZIP doit être construit par Oryx afin d'installer
+le verrou et le wheel, et ne doit pas être monté comme un package déjà prêt à
+l'exécution.
 
-- `AZURE_CLIENT_ID` ;
-- `AZURE_TENANT_ID` ;
-- `AZURE_SUBSCRIPTION_ID`.
+## Configuration OIDC et GitHub
 
-Créer les variables suivantes :
-
-- `AZURE_WEBAPP_NAME` : nom exact de la Web App existante ;
-- `AZURE_WEBAPP_URL` : URL HTTPS, sans chemin, par exemple l'URL attribuée par
-  Azure ;
-- `AZURE_DEPLOY_ENABLED` : conserver `false` jusqu'à la validation complète.
-
-L'identité Entra devra posséder une fédération OIDC limitée au dépôt et à la
-branche `main`, avec le sujet :
+Une identité managée dédiée `id-ematching-anapec-github-dev` existe en Denmark
+East. Sa fédération accepte uniquement le sujet GitHub suivant :
 
 ```text
 repo:trombatimalak/E-MATCHING-ANAPEC:ref:refs/heads/main
 ```
 
-L'audience recommandée est `api://AzureADTokenExchange`. Accorder uniquement le
-rôle nécessaire au déploiement, idéalement `Website Contributor` au niveau de
-la Web App cible plutôt qu'au niveau de l'abonnement. Ces opérations restent
-bloquées tant que la Web App ne peut pas être créée et ne sont pas exécutées
-par ce changement.
+L'audience est `api://AzureADTokenExchange`. L'identité possède uniquement le
+rôle `Website Contributor` au niveau de la Web App cible. Aucun secret client
+n'a été créé.
+
+Les secrets GitHub suivants sont renseignés avec les identifiants non publiés
+de cette identité et de l'abonnement :
+
+- `AZURE_CLIENT_ID` ;
+- `AZURE_TENANT_ID` ;
+- `AZURE_SUBSCRIPTION_ID`.
+
+Les variables suivantes sont également configurées :
+
+- `AZURE_WEBAPP_NAME` : nom exact de la Web App existante ;
+- `AZURE_WEBAPP_URL` : URL HTTPS, sans chemin, par exemple l'URL attribuée par
+  Azure ;
+- `AZURE_DEPLOY_ENABLED` : conserver `false` jusqu'à la validation complète.
 
 Quand la ressource, Oryx, la commande de démarrage, l'identité fédérée, les
 secrets et les variables auront tous été vérifiés, passer
@@ -120,9 +128,25 @@ déploiera le ZIP avec `azure/webapps-deploy`, puis exécutera
 `deployment/smoke_tests.py` contre `AZURE_WEBAPP_URL`. Un échec HTTP ou une
 recommandation invalide fera échouer le job.
 
-## Blocage actuel
+## État vérifié le 21 décembre 2026
 
-Le quota F1 est nul dans toutes les régions institutionnelles examinées. Aucun
-déploiement réel ne peut réussir avant la création autorisée d'une Web App
-Linux Python 3.11. L'artefact et le workflow peuvent être validés sans créer de
-ressource et sans engager de coût.
+- abonnement `Azure for Students` : actif ;
+- Resource Group `rg-ematching-anapec-dev` : existant ;
+- plan Linux `asp-ematching-anapec-dev` : F1 Free, une instance ;
+- Web App : Running, Python 3.11, HTTPS uniquement, un worker ;
+- variables : `EMATCHING_MODEL=none`, `WEB_CONCURRENCY=1`,
+  `UVICORN_LOG_LEVEL=info` et build Oryx activé ;
+- URL :
+  `https://ematching-anapec-api-dev-bpe6bpenhghxgfha.denmarkeast-01.azurewebsites.net` ;
+- état applicatif avant déploiement : HTTP 503 sur `/`, `/health`, `/ready` et
+  `/docs` ; aucune API n'est donc encore déployée ;
+- identité OIDC Azure : créée et limitée à la Web App ;
+- secrets et variables GitHub Azure : configurés sans exposer leurs valeurs ;
+- déploiement réel : non exécuté.
+
+Le mode `EMATCHING_MODEL=none` est adapté à la démonstration F1 légère, sans
+Qwen3 ni PyTorch. Il utilise le moteur explicable existant mais ne constitue pas
+le choix définitif de production. La mesure locale du processus après chargement
+du package et une prédiction était d'environ 112 Mo de mémoire résidente. Un
+seul worker est donc conservé ; le plan F1 peut néanmoins subir des démarrages à
+froid et n'offre pas les garanties d'une production réelle.

@@ -65,7 +65,10 @@ Configuration manuelle requise :
 - définition de la période de nouveau code et, si disponible dans l'édition du
   serveur, intégration GitHub pour la décoration des pull requests.
 
-Le Quality Gate n'a pas encore été exécuté sur le serveur depuis cette branche.
+Le run CI #9 de la PR #13 a exécuté cette analyse sur le commit `5bc423d` et la
+Quality Gate SonarCloud a répondu `PASSED`. Cette preuve concerne la branche
+SonarCloud basée sur `35c42ff`. Ses changements sont intégrés localement ; le
+commit consolidé avec monitoring doit encore obtenir son propre verdict.
 
 ## 4. Tests de performance JMeter
 

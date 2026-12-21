@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\geometry{margin=2.4cm}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  pdftitle={Contribution DevOps et monitoring — E-Matching ANAPEC},
+  pdfauthor={Safia},
+  hypertexnames=false
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{Contribution à l'intégration, au DevOps et au monitoring\\
+       du projet E-Matching ANAPEC}
+\author{Safia}
+\date{20 décembre 2026}
+
+\begin{document}
+\maketitle
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport décrit la contribution de Safia à la préparation de l'API
+E-Matching ANAPEC pour une livraison reproductible : environnements Python
+verrouillés, démarrage de production et smoke tests, pipeline CI/CD, sélection
+MLOps, packaging Azure et intégration du monitoring Prometheus/Grafana. Il
+distingue les résultats réellement observés localement des exécutions GitHub
+Actions antérieures et des opérations Azure qui n'ont pas eu lieu.
+
+Sur la version intégrée de la branche de monitoring, la suite locale a compté
+180 tests réussis, 2 ignorés, 1 avertissement et 82\,\% de couverture. Le
+package Azure a été reconstruit, installé en environnement isolé et soumis à
+des smoke tests, sans déploiement distant. La cible Prometheus est restée
+\texttt{UP} après JMeter et le compteur a atteint 204 après les 200 requêtes
+synthétiques. Grafana avait précédemment confirmé sa datasource et son
+dashboard à neuf panneaux ; une nouvelle consultation de son API sans
+authentification a répondu HTTP 401. Depuis ces validations locales, la Web App
+F1 a été créée en Denmark East et la PR SonarCloud \#13 a obtenu une Quality
+Gate verte. Les paramètres GitHub OIDC ont depuis été configurés ; restent à
+valider le commit consolidé et le déploiement réel.
+
+\chapter{Contexte, objectifs et périmètre}
+
+E-Matching ANAPEC est une API FastAPI qui recommande des offres à partir d'un
+profil. Le moteur de matching conserve une séparation avec l'API et s'exécute
+ici en mode léger, sans embeddings, Qwen ni PyTorch. Les scores sont des
+indices de correspondance et ne représentent pas une probabilité d'embauche.
+
+La contribution présentée couvre les travaux DevOps et MLOps suivants :
+\begin{itemize}
+  \item rendre les dépendances Python déclarées et reproductibles sous Python
+        3.11 ;
+  \item préparer le démarrage de l'API et sa validation par smoke tests ;
+  \item structurer les contrôles CI qualité, tests, performance, MLflow,
+        SonarQube et la préparation conditionnelle d'un package Azure ;
+  \item intégrer l'exposition de métriques Prometheus et leur visualisation
+        Grafana ;
+  \item vérifier localement l'archive de déploiement et conserver les preuves
+        expérimentales sans créer de ressource Azure.
+\end{itemize}
+
+Les changements de monitoring ont été publiés sur la branche dédiée. Le commit applicatif
+\texttt{f10872a} ajoute les dépendances manquantes et corrige le test de route.
+Le commit de fusion du monitoring est \texttt{2ac3c52}. Ni \texttt{main} ni la
+branche de monitoring de l'équipe n'ont été modifiées.
+
+\chapter{Environnement reproductible et préparation de production}
+
+\section{Dépendances et verrous}
+
+\texttt{pyproject.toml} constitue la source des dépendances directes. Les
+verrous de production, de développement et MLOps sont générés sous Python
+3.11. Les imports de métriques sont chargés pendant le démarrage de l'API ;
+les deux dépendances ci-dessous sont donc des dépendances de production et non
+des extras facultatifs.
+
+\begin{center}
+\begin{tabular}{p{4.2cm}p{4.1cm}p{6.4cm}}
+\toprule
+\textbf{Paquet} & \textbf{Version verrouillée} & \textbf{Rôle} \\
+\midrule
+\texttt{prometheus-client} & 0.27.0 & Exposition du format Prometheus sur
+\texttt{/metrics}. \\
+\texttt{psutil} & 7.2.2 & Mesure mémoire du processus exposée comme métrique. \\
+\texttt{psycopg[binary]} & 3.3.10 & Client PostgreSQL utilisant l'implémentation
+binaire. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+L'erreur initiale observée dans l'environnement Docker était un
+\texttt{ModuleNotFoundError} pour \texttt{psutil}. Le module de métriques
+importe directement \texttt{psutil} et \texttt{prometheus\_client}, alors
+qu'aucun ne figurait dans les dépendances précédentes. L'ajout aux dépendances
+principales et aux trois verrous corrige la cause à la source.
+
+Psycopg est resté en version 3.3.10 avec l'extra \texttt{binary}. Le conteneur
+Linux et l'environnement d'installation isolé ont chargé l'implémentation
+binaire. Le problème de DLL Smart App Control signalé sur Windows n'a pas été
+reproduit sur cette machine macOS. Aucune protection Windows n'a été
+désactivée ou contournée ; la validation Windows demeure une action de l'équipe
+IT.
+
+\section{Démarrage et validation de production}
+
+Le lanceur POSIX \texttt{deployment/startup.sh} démarre
+\texttt{ematching.api.app:app} sur \texttt{0.0.0.0}, accepte le port injecté et
+propage le signal d'arrêt au processus Uvicorn. Les smoke tests HTTP utilisent
+un profil synthétique et valident la disponibilité, la préparation, la
+documentation, OpenAPI, les informations du modèle, la structure des
+recommandations et les métriques Prometheus. Le mode
+\texttt{EMATCHING\_MODEL=none} permet ces contrôles sans téléchargement de
+modèle lourd.
+
+\chapter{Chaîne CI/CD et préparation Azure}
+
+\section{Contrôles prévus dans le pipeline}
+
+Le workflow consolide les jobs de qualité, tests, smoke de production,
+SonarQube, JMeter et sélection MLflow. Les jobs obligatoires restent bloquants :
+aucun seuil ni aucune Quality Gate n'ont été neutralisés. Le packaging Azure
+réutilisable est placé après les validations ; le déploiement distant n'est
+possible que sur \texttt{main} avec l'activation explicite
+\texttt{AZURE\_DEPLOY\_ENABLED=true}.
+
+La validation locale de la version intégrée a donné les résultats suivants :
+\begin{itemize}
+  \item Python 3.11.13 : \texttt{pip check} sans dépendance cassée ;
+  \item Ruff : tous les contrôles passent ;
+  \item Black : 65 fichiers inchangés ;
+  \item Pytest complet : 180 réussis, 2 ignorés, 1 avertissement ;
+  \item couverture totale observée : 82\,\%.
+\end{itemize}
+
+Ces nombres décrivent un run local dans un environnement propre. Ils ne sont
+pas présentés comme une exécution Linux ni comme un résultat GitHub Actions.
+Le test JMeter local sur l'API intégrée a exécuté 200 requêtes : 0 erreur
+(0,00\,\%), moyenne 127,57\,ms et P95 221\,ms, sous le seuil existant de
+500\,ms. Le test utilisait JMeter 5.6.3 avec Java 17 ; les runs CI antérieurs
+utilisaient Java 21.
+
+\section{Sélection MLOps}
+
+La sélection locale a été exécutée avec \texttt{--models none}, sans embeddings,
+dans un environnement Python 3.11. La configuration « règles a priori
+alpha=0.3 » a été retenue. La NDCG@5 mesurée était de 0.746 en validation et
+0.656 sur le jeu de test, au-dessus du seuil existant de 0.60. Le journal de
+cette exécution est conservé dans
+\path{docs/evidence/monitoring-integration/mlflow-selection.log}.
+
+\section{État GitHub Actions}
+
+Les runs historiques \#5 et \#6 sur \texttt{35c42ff} avaient validé qualité,
+tests, smoke de production, JMeter et MLflow, mais pas SonarCloud. Les runs
+\#7 et \#8 de la PR \#13 avaient ensuite échoué avant le démarrage des jobs à
+cause de la structure YAML ; ils restent des preuves historiques d'échec.
+
+Cette situation est résolue par le commit \texttt{5bc423d}. Le
+\href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697977385}{run CI \#9}
+de la PR \#13 a réellement réussi sous Linux : Quality, Tests, SonarCloud,
+JMeter, MLflow, Production smoke et packaging Azure sont verts ; le job de
+déploiement est correctement ignoré. Pytest rapporte 174 tests réussis, 3
+ignorés et 82\,\% de couverture. JMeter rapporte zéro erreur et un P95 de
+5\,ms. MLflow rapporte une NDCG@5 test de 0.656. SonarCloud retourne
+\texttt{QUALITY GATE STATUS: PASSED}, zéro nouvelle issue et zéro hotspot.
+
+L'équipe a autorisé l'intégration des changements de la PR \#13 dans la
+branche de consolidation. Son run reste basé sur la branche qualité
+\texttt{35c42ff}; il ne remplace donc pas la validation du commit consolidé
+avec monitoring.
+
+\chapter{Intégration et preuves Prometheus/Grafana}
+
+\section{Architecture}
+
+L'application instrumentée expose \texttt{/metrics}. Prometheus interroge
+l'API via \path{host.docker.internal:8000}; le mapping
+\texttt{host-gateway} de Compose a permis la résolution dans l'environnement
+Docker utilisé. Grafana utilise une datasource Prometheus provisionnée et le
+dashboard \texttt{ematching-prod}.
+
+\begin{verbatim}
+Client synthétique -> FastAPI / Recommender
+                         | /metrics
+                         v
+               Prometheus (scrape API)
+                         |
+                         v
+               Grafana (9 panneaux)
+\end{verbatim}
+
+Les compteurs et durées HTTP utilisent le gabarit de route, la méthode et le
+code de statut. Les métriques métier agrègent le moteur, le score supérieur et
+les résultats de parsing. Les labels restent bornés : aucun nom, identifiant,
+texte de CV ou contenu de profil n'est transmis comme label.
+
+\section{Mesures observées}
+
+Trois appels de prédiction synthétiques ont répondu HTTP 200, avec deux
+recommandations chacun. Après l'intervalle de scrape Prometheus, la requête
+Grafana suivante a retourné 1 :
+\begin{center}
+\texttt{min(up\{job="ematching-api"\})}
+\end{center}
+et
+\texttt{sum(ematching\_matchings\_total)} a retourné 4. Ce dernier total inclut
+le smoke test de phase 1, puis les trois appels de cette phase. La cible
+Prometheus a affiché \texttt{health: up}. Le tableau de bord a rendu neuf
+panneaux ; le score moyen du Top 1 affiché était 0.288 pour les données
+présentes à la capture.
+
+Le panneau de taux d'erreur n'avait pas de données car le scénario n'a généré
+aucune réponse 5xx. Cela ne doit pas être interprété comme une mesure de
+production. Une capture réelle et les réponses JSON des API Grafana et
+Prometheus sont archivées dans
+\path{docs/evidence/monitoring-integration/}.
+
+\begin{figure}[H]
+\centering
+\IfFileExists{docs/evidence/monitoring-integration/screenshots/grafana-dashboard.png}{
+  \includegraphics[width=\textwidth]{docs/evidence/monitoring-integration/screenshots/grafana-dashboard.png}
+}{
+  \fbox{\parbox{0.9\textwidth}{Ajouter ici la capture réelle
+  \texttt{screenshots/grafana-dashboard.png} lors de l'import Overleaf.}}
+}
+\caption{Capture réelle du dashboard Grafana : disponibilité API et compteur
+de matching affichés après requêtes synthétiques.}
+\label{fig:grafana-dashboard}
+\end{figure}
+
+\section{Limites de portabilité}
+
+Le scrape \texttt{host.docker.internal} avec \texttt{host-gateway} a été
+constaté fonctionnel sur le Docker Engine local utilisé. Les variantes Docker
+Desktop, les réseaux natifs Linux et les règles réseau d'entreprise peuvent
+différer. Docker Desktop a refusé le montage initial de fichiers depuis le
+dossier \texttt{Desktop}; la configuration a été copiée sous
+\texttt{/tmp/ematching-monitoring-validation}. Aucun conteneur d'un autre
+projet n'a été arrêté. Les ports de supervision étaient liés à
+\texttt{127.0.0.1}.
+
+\chapter{Construction et vérification du package Azure}
+
+Le script \texttt{deployment/build\_azure\_package.sh} a reconstruit
+\texttt{ematching-azure.zip}, d'une taille observée de 129\,902 octets. L'archive
+comprend le fichier de dépendances verrouillées, le wheel
+\texttt{ematching\_anapec-0.1.0-py3-none-any.whl} et
+\texttt{deployment/startup.sh}. \texttt{unzip -t} n'a signalé aucune erreur.
+
+\begin{lstlisting}
+SHA-256:
+112599461998d231f7e70edf0b9dc3663808c132f2aa3b5af90774a93a412b4d
+\end{lstlisting}
+
+Le contrôle \texttt{shasum -a 256 -c} a retourné \texttt{OK}. Le ZIP a été
+extrait puis installé dans un environnement virtuel isolé Python 3.11.13.
+\texttt{pip check} n'a signalé aucun conflit ; les sept ressources runtime
+attendues étaient présentes sous le préfixe installé. Les versions
+\texttt{psutil 7.2.2}, \texttt{prometheus-client 0.27.0} et Psycopg
+\texttt{3.3.10 (binary)} ont été observées dans cet environnement.
+
+Depuis le package installé, \texttt{/health}, \texttt{/ready}, \texttt{/docs}
+et une prédiction synthétique avec trois recommandations ont réussi. Le
+\texttt{/metrics} du package a été analysé : 14 familles de métriques Prometheus
+valides, dont la famille de matching. Le test s'est limité à un serveur local
+temporaire sur le port 18473. Aucun ZIP n'a été déployé vers Azure et aucune
+ressource distante n'a été créée.
+
+Le premier essai d'installation a été lancé depuis la racine du dépôt, alors
+que le verrou du package utilise un chemin relatif pour le wheel. Pip a donc
+cherché le wheel dans le mauvais répertoire. L'installation a réussi après
+exécution depuis le répertoire extrait de l'archive. Le détail de cette
+première erreur de commande est conservé avec les preuves ; elle ne nécessitait
+aucune modification de l'archive.
+
+\chapter{Blocages, risques et actions restantes}
+
+\begin{itemize}
+  \item \textbf{Consolidation Git :} la PR \#11 pointe toujours vers
+        \path{integration/cicd-quality-mlops} au commit
+        \texttt{35c42ff}; la PR \#12 conserve
+        \texttt{feature/monitoring} comme tête vers \texttt{main}. La voie la
+        moins risquée est une PR de
+        \path{integration/cicd-quality-mlops-monitoring} vers
+        \path{integration/cicd-quality-mlops}, puis une mise à jour de la
+        tête de la PR \#11 après revue. Aucun merge vers \texttt{main} n'a été
+        effectué.
+  \item \textbf{Azure :} la Web App Linux Python 3.11 existe sur un plan F1
+        gratuit en Denmark East. Avant déploiement, les endpoints répondent
+        HTTP 503. Le build Oryx est activé et l'identité OIDC dédiée possède le
+        rôle \texttt{Website Contributor} limité à cette Web App.
+  \item \textbf{SonarCloud :} la Quality Gate de la PR \#13 est verte sur le
+        run \#9. Ses changements sont intégrés dans la consolidation locale,
+        dont le commit devra obtenir son propre verdict.
+  \item \textbf{Windows :} Smart App Control n'a pas été désactivé. L'équipe
+        IT doit valider Psycopg dans un environnement Windows autorisé.
+  \item \textbf{Déploiement :} \texttt{AZURE\_DEPLOY\_ENABLED=false} reste la
+        valeur de sécurité ; aucun déploiement distant n'a été tenté.
+  \item \textbf{Grafana :} les preuves de phase 2 montrent la datasource
+        \texttt{OK}, le dashboard à neuf panneaux et les requêtes réussies.
+        Lors de la revalidation finale, l'API Grafana sans authentification a
+        répondu HTTP 401 ; aucune information d'authentification n'a été
+        consultée ou modifiée.
+  \item \textbf{GitHub Actions :} le run \#9 valide \texttt{5bc423d}, mais pas
+        encore la branche intégrée avec monitoring. Les paramètres GitHub OIDC
+        sont configurés ; un run complet du commit final reste nécessaire.
+\end{itemize}
+
+\chapter{Conclusion}
+
+La contribution fournit une base exploitable et documentée pour la suite : les
+dépendances de monitoring sont déclarées, le monitoring a été intégré et
+observé avec des données synthétiques, la suite locale intégrée a réussi et le
+package de préparation Azure a été construit, installé et vérifié par
+checksum. Les contrôles obligatoires du pipeline n'ont pas été contournés.
+
+Les preuves démontrent désormais une Quality Gate SonarCloud réelle sur la PR
+\#13, ainsi que l'existence de l'infrastructure F1 et de l'identité OIDC. Elles
+ne démontrent pas encore un run GitHub Actions du commit consolidé ni une API
+Azure disponible. Les changements de la PR \#13 sont intégrés localement et
+les paramètres GitHub OIDC sont enregistrés. La fusion vers \texttt{main} et le
+déploiement doivent encore être explicitement autorisés. Aucun de ces jalons
+ne doit être contourné.
+
+La version finale de ce document a été compilée localement avec \texttt{latexmk}
+et les options \texttt{-pdf}, \texttt{-interaction=nonstopmode} et
+\texttt{-halt-on-error}. Le PDF produit compte 13 pages. Le
+\href{docs/evidence/monitoring-integration/final-latex-validation.txt}{journal
+de compilation} est conservé dans le dossier des preuves.
+
+\end{document}

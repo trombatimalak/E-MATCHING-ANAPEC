@@ -1,0 +1,30 @@
+Remote PR audit (read-only)
+
+PR: https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/13
+Latest head: feature/sonarcloud-ci @ ff7e9a5b271df4aa6c025e7a1c89bc11af37d5e9
+Base: integration/cicd-quality-mlops
+Commits observed: a65ba90, 60b7e9c, ff7e9a5
+Changed files: .github/workflows/ci.yml, sonar-project.properties
+
+Workflow audit:
+- Commit 60b7e9c placed pull_request under push.
+- Commit ff7e9a5 moved branches to the same level as pull_request instead of
+  nesting branches under pull_request.
+- PyYAML safe_load of the latest remote file produced top-level events
+  push, pull_request: null, branches, and workflow_dispatch.
+- The branches list is therefore not associated with a pull_request event in
+  the parsed structure; GitHub workflow-schema validation remains unsuccessful.
+
+GitHub Actions:
+- Run #7, commit 60b7e9c:
+  https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608
+- Run #8, commit ff7e9a5:
+  https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050
+- Both runs concluded failure; the Actions API reported zero jobs and no
+  failed-job logs. The PR combined status was pending with zero status/check-run
+  records at the time of inspection.
+
+The PR was not checked out, edited, or merged. Correct the workflow structure
+and obtain successful checks before merging it into the quality integration
+branch. Repository variable SONAR_HOST_URL and secret SONAR_TOKEN remain
+separate external requirements.

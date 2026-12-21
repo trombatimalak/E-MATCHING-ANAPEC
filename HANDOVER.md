@@ -919,3 +919,384 @@ Les PR ont ensuite été créées manuellement et fusionnées dans cet ordre :
 
 - PR #4 `feature/backend-api-v1`, commit de fusion `9cd78f6` ;
 - PR #5 `feature/db-schema-validation`, commit de fusion `ed0830b`.
+
+## Phase 14 — Intégration du monitoring (phase 1)
+
+Branche de travail locale : `integration/cicd-quality-mlops-monitoring`, créée
+depuis `integration/cicd-quality-mlops` au commit `35c42ff`. La dernière
+référence distante a été récupérée avec `git fetch --prune origin`.
+`origin/feature/monitoring` était au commit `f8b9ab5`, basé sur `d011339`.
+La fusion normale sans conflit est le commit `2ac3c52`. Les branches `main`,
+`integration/cicd-quality-mlops` et `feature/monitoring` n'ont pas été
+modifiées.
+
+### Cause et correction des dépendances
+
+La collecte initiale des tests de monitoring échouait explicitement avec
+`ModuleNotFoundError: No module named 'psutil'`. `metrics.py` importe
+`psutil` et `prometheus_client` au niveau module ; l'application les importe
+au démarrage. Aucun n'était déclaré dans le manifeste principal ni dans les
+verrous, donc le conteneur de production ne pouvait pas charger le module.
+
+Ajouts dans `pyproject.toml` :
+
+- `prometheus-client==0.27.0` pour l'exposition `/metrics` ;
+- `psutil==7.2.2` pour la mesure mémoire du processus.
+
+`requirements.txt`, `requirements-dev.txt` et `requirements-mlops.txt` ont été
+régénérés sous Python 3.11.16 avec pip-tools 7.5.2. Les versions déjà validées,
+notamment celles de Psycopg, n'ont pas été modifiées.
+
+Psycopg reste `psycopg[binary]==3.3.10`. La variante binaire fournit des roues
+Python 3.11 Windows x64 et Linux manylinux x86_64 et n'exige pas `libpq`
+système. Elle a été chargée avec l'implémentation `binary` dans le conteneur
+Linux. Le blocage Smart App Control signalé sur Windows n'a pas été reproduit
+sur cette machine macOS ; aucune protection n'a été désactivée ou contournée.
+Une validation autorisée par l'équipe IT reste nécessaire pour Windows.
+
+### Validation ciblée réellement exécutée
+
+- Compose a d'abord refusé les montages depuis `Desktop`
+  (`operation not permitted`). La copie de la configuration de test sous
+  `/tmp/ematching-monitoring-validation/` a permis de démarrer la stack avec un
+  nom de projet Docker isolé. Aucun conteneur appartenant à un autre projet
+  n'a été arrêté.
+- API dans un conteneur Linux/Python 3.11.16 : installation depuis le manifeste
+  corrigé, démarrage Uvicorn et `pip check` réussis.
+- Smoke tests avec données fictives : `/health`, `/ready`, `/docs` et
+  `/api/v1/matching/predict` réussis ; trois recommandations retournées.
+- `GET /metrics` : 200, exposition valide, compteur de matching incrémenté.
+- Prometheus : `ematching-api` est **UP** sur
+  `http://host.docker.internal:8000/metrics`. La requête PromQL
+  `ematching_matchings_total{engine="rule-semantic-v2"}` a retourné `1`.
+- Tests ciblés `tests/test_metrics.py` et `tests/test_api.py` : 30 réussis.
+  `pip check`, Ruff ciblé et Black ciblé réussis. Une dépréciation de
+  Starlette TestClient/httpx demeure sans lien avec cette modification.
+- Le test initial attendait `/docs` comme label de route ; les métriques
+  classent ce chemin spécial `unmatched`. Le test est maintenant fondé sur
+  `/health`, route d'API stable.
+- Grafana `/api/health` répond avec `database: ok`, mais la requête de métriques
+  via Grafana et le dashboard ne sont pas encore validés.
+
+Les commandes, extraits de sortie et preuves machine sont conservés dans
+`docs/evidence/monitoring-integration/phase-1.md`. Les validations complètes
+JMeter, MLflow, Grafana, le package Azure et son SHA-256, GitHub Actions, ainsi
+que le rapport `docs/rapport_integration_monitoring.tex`, sont reportés à la
+phase 2 sur instruction de l'équipe. Aucun package Azure ni déploiement n'a
+été effectué dans cette phase.
+
+Prochaine tâche : phase 2 des validations reportées, puis compléter les
+preuves Grafana et le rapport LaTeX avant toute publication de la branche.
+
+## Phase 15 — Finalisation des preuves et livrables Safia
+
+Date de validation : 20 décembre 2026. Branche :
+`integration/cicd-quality-mlops-monitoring`. Le commit de correction applicatif
+`f10872a` est publié sur cette branche. Les livrables de cette phase sont
+publiés dans un commit documentaire ultérieur de la même branche. `main`,
+`feature/monitoring` et les branches de consolidation n'ont pas été modifiées.
+
+### Résultats locaux sur la version intégrée
+
+- Environnement propre Python 3.11.13 : `pip check` sans dépendance cassée,
+  Ruff réussi, Black indique 65 fichiers inchangés.
+- Suite Pytest complète : 179 réussis, 3 ignorés, 1 avertissement ; couverture
+  82 %. Ces résultats concernent la branche intégrée locale ; ils ne sont pas
+  un résultat GitHub Actions.
+- MLflow, exécuté localement sans embeddings sur les données du projet :
+  « règles a priori alpha=0.3 » retenue ; NDCG@5 de validation 0.746 et de test
+  0.656, seuil du test 0.60 atteint. La sortie complète est conservée dans
+  `docs/evidence/monitoring-integration/mlflow-selection.log`.
+
+### Grafana et Prometheus — preuves réelles
+
+Les services déjà lancés ont été réutilisés ; trois prédictions synthétiques
+ont répondu HTTP 200 avec deux recommandations chacune. La datasource
+Prometheus a répondu `status: OK`. Le dashboard provisionné
+`ematching-prod` s'est rendu dans Grafana et comprend neuf panneaux. Les
+requêtes exécutées depuis l'API Grafana ont retourné `min(up{job="ematching-api"})`
+= 1 et `sum(ematching_matchings_total)` = 4. Le compteur comprend le smoke test
+de phase 1 puis les trois prédictions synthétiques de cette phase. L'API
+Prometheus a indiqué la cible `ematching-api` `health: up` sur
+`http://host.docker.internal:8000/metrics`.
+
+La capture réelle, les réponses JSON et le relevé des contrôles sont dans
+`docs/evidence/monitoring-integration/`. Le panneau de taux d'erreur affiche
+« No data » en l'absence de réponses HTTP 5xx dans ces requêtes ; ce n'est pas
+un résultat d'erreur. L'environnement Docker local a résolu
+`host.docker.internal` grâce à `host-gateway`. Ce constat ne garantit pas les
+montages Docker Desktop depuis tous les répertoires ni les variations de
+résolution entre systèmes. Aucun contournement de Windows Smart App Control
+n'a été appliqué.
+
+### Package Azure — validation locale, aucun déploiement
+
+Le script `deployment/build_azure_package.sh` a généré localement un ZIP de
+129 896 octets, contenant le verrou de production, le wheel et le lanceur.
+Le ZIP a passé `unzip -t`. Empreinte SHA-256 :
+
+```text
+b26e0c887b1692035e3a9dac622e55d9d7e790a8343221e5ea2a4805fc0b03d7
+```
+
+Le checksum a été revérifié avec `shasum -a 256 -c`. Dans un environnement
+isolé Python 3.11.13, `pip check` n'a signalé aucun conflit, les sept ressources
+runtime du wheel étaient présentes, et les versions observées étaient
+`psutil 7.2.2`, `prometheus-client 0.27.0` et `psycopg 3.3.10 (binary)`.
+Depuis le package installé, `/health`, `/ready`, `/docs`, une prédiction
+synthétique (trois recommandations) et `/metrics` ont réussi.
+
+Un premier essai d'installation a été lancé depuis la racine du dépôt alors
+que le verrou référence le wheel par chemin relatif. Il a échoué parce que le
+wheel était absent de ce répertoire de travail. L'installation a ensuite été
+exécutée depuis le répertoire extrait du ZIP, comme attendu pour ce chemin
+relatif ; installation et smoke tests ont réussi. L'erreur de commande initiale
+est archivée, sans modification ni contournement du package.
+
+Le quota App Service F1 institutionnel documenté est nul dans les régions
+examinées ; il bloque la création de l'instance Azure. Aucun service, identité
+ou autre ressource Azure n'a été créé, aucun déploiement distant n'a été lancé
+et `AZURE_DEPLOY_ENABLED` reste `false`.
+
+Le rapport LaTeX `RAPPORT_FINAL_SAFIA.tex` a été compilé localement avec
+`latexmk -pdf -interaction=nonstopmode -halt-on-error` ; le document est prêt
+à être importé dans Overleaf avec son image référencée. La présentation de
+huit diapositives et les notes orales sont dans `PRESENTATION_SAFIA.md`.
+
+### GitHub Actions et blocages externes
+
+Les contrôles locaux ci-dessus ne sont pas des validations GitHub Actions. Le
+dernier run documenté avant cette branche, sur `c362a28`, a réussi pour
+`quality`, `tests`, `production-smoke`, JMeter et MLflow ; il a échoué à l'étape
+de configuration SonarQube avant analyse, car `SONAR_HOST_URL` et `SONAR_TOKEN`
+n'étaient pas configurés. La Quality Gate n'a donc pas été évaluée et le
+packaging conditionné par les jobs obligatoires a été ignoré. Aucun run
+GitHub Actions n'est revendiqué pour le commit intégré `f10872a`. La
+configuration du workflow n'inclut pas cette branche dans ses déclencheurs
+automatiques de push ou de pull request ; un lancement manuel est requis.
+
+Les preuves, les commandes et les limites sont détaillées dans
+`docs/evidence/monitoring-integration/phase-2.md`. Le rapport Overleaf et les
+notes de présentation sont `RAPPORT_FINAL_SAFIA.tex` et
+`PRESENTATION_SAFIA.md`.
+
+## Phase 16 — Revalidation finale et consolidation
+
+Date : 20 décembre 2026 UTC. La revalidation applicative a été exécutée sur
+`a551520` de `integration/cicd-quality-mlops-monitoring`. Les changements
+apportés après ces contrôles sont limités à la documentation et aux preuves ;
+aucun code de l'API ni workflow n'a été changé dans cette passe.
+
+### État local et branchement sûr
+
+- Branche de travail : `integration/cicd-quality-mlops-monitoring`.
+- Avant cette mise à jour documentaire : `a551520`, synchronisée avec
+  `origin/integration/cicd-quality-mlops-monitoring`.
+- Après publication des preuves, seuls des commits documentaires ont été
+  ajoutés ; le code applicatif testé reste identique à `a551520`.
+- `main` (`d011339`), `feature/monitoring` (`f8b9ab5`) et les autres branches
+  n'ont pas été modifiées.
+- La branche dédiée contient la consolidation qualité/MLOps et le merge de
+  monitoring (`2ac3c52`), puis les corrections runtime (`f10872a`) et les
+  livrables antérieurs (`a551520`).
+- PR #11 pointe toujours de `integration/cicd-quality-mlops` (`35c42ff`) vers
+  `main`; PR #12 garde `feature/monitoring` comme tête vers `main`. PR #3
+  (schéma DB), #9 (qualité/performance) et #10 (frontend) restent ouvertes
+  séparément. La PR #13 d'Imane (`feature/sonarcloud-ci`, tête `ff7e9a5`) est
+  également ouverte vers `integration/cicd-quality-mlops`; elle modifie
+  `sonar-project.properties` et `.github/workflows/ci.yml`.
+- Stratégie de consolidation recommandée : PR de la branche dédiée vers
+  `integration/cicd-quality-mlops`, revue avant mise à jour de la tête de la
+  PR #11. Cette PR intermédiaire n'a pas été créée ni fusionnée dans cette
+  passe. Ne pas fusionner vers `main` sans revue des contributions distinctes.
+
+### Résultats locaux finaux
+
+- Python 3.11.13 : `pip check` réussi ; Ruff réussi ; Black : 65 fichiers
+  inchangés.
+- Pytest complet : **180 passés, 2 ignorés, 1 avertissement**, couverture
+  **82 %** (1 778 statements, 313 non couverts). L'avertissement est une
+  dépréciation Starlette TestClient/httpx.
+- Sélection MLflow sans embeddings : « règles a priori alpha=0.3 » retenue ;
+  NDCG@5 validation **0.746**, test **0.656**, seuil **0.60** atteint.
+- JMeter 5.6.3 sur Java 17 local : **200 requêtes, 0 erreur**, moyenne
+  **127,57 ms**, P95 **221 ms** ; taux d'erreur maximal 1 % et P95 maximal
+  500 ms respectés. Les runs Actions historiques ont exécuté JMeter sur Java
+  21.
+- La sortie complète est archivée sous
+  `docs/evidence/monitoring-integration/final-local-quality.txt`,
+  `final-mlflow.txt`, `final-jmeter-output.txt` et
+  `final-jmeter-results.jtl`.
+
+### Monitoring Docker/Grafana
+
+La stack Docker active a été réutilisée sans arrêter de conteneur. L'API a
+répondu `{"status":"ok"}` à `/health`; Prometheus a signalé
+`ematching-api` `up` sur `host.docker.internal:8000/metrics`, avec
+`min(up{job="ematching-api"}) = 1` et
+`sum(ematching_matchings_total) = 204` après le test JMeter. Les résultats
+bruts sont dans `docs/evidence/monitoring-integration/final-prometheus-*` et
+`final-monitoring-verification.txt`.
+
+Les preuves Grafana réelles de la phase 2 restent : datasource `OK`, dashboard
+`ematching-prod` à neuf panneaux, requête `up=1`, compteur `4` avant JMeter et
+capture d'écran. La tentative de relecture de l'API Grafana sans
+authentification pendant cette passe a répondu HTTP 401 ; les identifiants
+n'ont pas été recherchés ni modifiés. Le compteur 204 est une lecture directe
+Prometheus, pas une nouvelle valeur vérifiée via Grafana.
+
+### Package Azure — validation locale uniquement
+
+Le package final a été construit (ZIP **129 902 octets**), testé par
+`unzip -t`, installé dans un venv Python 3.11.13 isolé et vérifié par
+`shasum -a 256 -c` (**OK**). SHA-256 :
+
+```text
+112599461998d231f7e70edf0b9dc3663808c132f2aa3b5af90774a93a412b4d
+```
+
+`pip check` a réussi, 7/7 ressources runtime étaient présentes, et Psycopg
+3.3.10 utilisait `binary`. Les smoke tests du package ont validé `/health`,
+`/ready`, `/docs`, une prédiction synthétique et `/metrics` (14 familles
+Prometheus valides). Le test local a utilisé le port 18473, ensuite libéré.
+Aucune ressource Azure n'a été créée et aucun déploiement n'a été lancé ;
+`AZURE_DEPLOY_ENABLED=false` reste inchangé. Les preuves sont les fichiers
+`final-azure-*` dans le dossier d'évidence.
+
+### GitHub Actions et blocages externes
+
+Aucun run Actions n'existe pour la branche dédiée ; le code applicatif
+sous-jacent est `a551520` et les commits suivants ne changent que les documents
+et preuves. Les derniers runs disponibles sur la branche qualité, #5 et #6, ont été lancés sur
+`35c42ff` de `integration/cicd-quality-mlops`. Ils ont réussi pour Quality,
+Tests, Production smoke, JMeter et MLflow ; SonarQube a échoué avant analyse,
+car `SONAR_HOST_URL` et `SONAR_TOKEN` n'étaient pas définis. L'analyse et la
+Quality Gate n'ont pas été exécutées et la préparation du déploiement a été
+ignorée. Le workflow contient `workflow_dispatch`, mais les outils GitHub
+disponibles dans cette session étaient en lecture seule pour les exécutions ;
+aucun dispatch n'a donc été effectué.
+
+- Run #5 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50678945591
+- Run #6 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50679111683
+- Run #7 (PR #13, échec sans jobs) : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608
+- Run #8 (PR #13, échec sans jobs) : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050
+- PR #11 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/11
+- PR #12 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/12
+- PR #13 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/pull/13
+
+Actions manuelles restantes : configurer les paramètres SonarQube via le
+gestionnaire de secrets/variables puis déclencher le workflow sur la branche
+dédiée. La PR #13 propose les clés SonarCloud, mais son commit `60b7e9c`
+avait imbriqué `pull_request` sous `push`. Son commit le plus récent
+`ff7e9a5` déplace `branches` au niveau supérieur au lieu de l'imbriquer dans
+`pull_request`; l'analyse trouve `pull_request: null` et un événement
+`branches` invalide. Les runs #7 et #8 ont échoué sans aucun job. Faire
+corriger et valider ce workflow avant de fusionner la PR #13 ; les paramètres
+`SONAR_HOST_URL` (variable du dépôt) et `SONAR_TOKEN` (secret) restent aussi
+nécessaires. Intégrer ensuite la base qualité mise à jour avant la PR de
+monitoring, afin de préserver les contributions. Les outils GitHub de cette
+session ne proposaient ni dispatch
+Actions ni création de PR ; il reste à ouvrir la PR intermédiaire vers la
+branche qualité et à la faire examiner avant toute mise à jour de la PR #11.
+Obtenir l'attribution de quota App Service auprès de l'institution avant tout
+déploiement autorisé ; faire valider Psycopg par l'équipe IT sur Windows sans
+désactiver Smart App Control. Le sujet/grille originale du TP n'étant pas
+présent dans le dépôt, la conformité à des exigences externes non documentées
+reste à confirmer avec cette grille.
+
+Le détail des commandes et fichiers de preuve est dans
+`docs/evidence/monitoring-integration/phase-2.md`. Le rapport LaTeX et la
+présentation ont été mis à jour avec les résultats finaux réels. Le rapport a
+été recompilé en PDF local de 13 pages ; `final-latex-validation.txt` conserve
+le journal de cette compilation.
+L'audit du workflow de la PR #13 est dans
+`docs/evidence/monitoring-integration/final-pr13-workflow-audit.txt`.
+
+## Phase 17 — Audit final GitHub, Azure et OIDC
+
+Date : 21 décembre 2026. Branche auditée :
+`integration/cicd-quality-mlops-monitoring`, commit publié `149a545`. Le
+worktree était propre et synchronisé au début de la phase. La référence locale
+`backup/integration-monitoring-before-sonarcloud-20261221` protège cet état.
+
+### GitHub et SonarCloud
+
+Après `git fetch origin`, la tête de `feature/sonarcloud-ci` est `5bc423d`.
+La PR #13 est ouverte, non brouillon et fusionnable vers
+`integration/cicd-quality-mlops`. Elle contient quatre commits après la base
+`35c42ff` et ne modifie que `.github/workflows/ci.yml` et
+`sonar-project.properties`. `git merge-tree` ne prévoit aucun conflit avec la
+branche monitoring. La PR n'avait aucune revue enregistrée dans GitHub.
+L'équipe a ensuite explicitement autorisé son intégration dans la branche de
+consolidation. La fusion locale sans conflit est en cours de validation avant
+publication.
+
+Le run CI #9, ID `50697977385`, correspond exactement à `5bc423d` et a réussi :
+
+- Quality, Tests, SonarQube, JMeter, MLflow, Production smoke et package Azure
+  sont verts ; le déploiement Azure est `skipped` ;
+- Linux Python 3.11.18 : 174 tests réussis, 3 ignorés, couverture 82 % ;
+- Quality Gate SonarCloud : `PASSED`, zéro nouvelle issue, zéro hotspot ;
+- JMeter : 200 requêtes, zéro erreur, P95 5 ms ;
+- MLflow : NDCG@5 test 0,656, seuil 0,60 atteint ;
+- cinq artefacts existent : `test-reports`, `performance-reports`,
+  `model-selection`, `production-smoke-logs` et
+  `azure-deployment-package`.
+
+Ce run valide la branche SonarCloud basée sur `35c42ff`, pas encore la branche
+consolidée avec monitoring. Un nouveau run complet reste obligatoire après
+intégration.
+
+### Azure App Service et OIDC
+
+L'abonnement `Azure for Students` est actif. Le Resource Group
+`rg-ematching-anapec-dev` existe ; le plan Linux
+`asp-ematching-anapec-dev` est F1 Free en Denmark East et la Web App
+`ematching-anapec-api-dev` est Running sous Python 3.11, HTTPS uniquement,
+avec un worker. La commande enregistrée est `bash deployment/startup.sh` et
+correspond au chemin réel dans le ZIP.
+
+Les paramètres légers sont `EMATCHING_MODEL=none`, `WEB_CONCURRENCY=1` et
+`UVICORN_LOG_LEVEL=info`. `SCM_DO_BUILD_DURING_DEPLOYMENT=true` a été ajouté
+pour que le ZIP Deploy exécute Oryx et installe `requirements.txt` puis le
+wheel. `ENABLE_ORYX_BUILD` et `WEBSITE_RUN_FROM_PACKAGE` restent absents afin
+d'éviter une stratégie incompatible.
+
+L'identité managée `id-ematching-anapec-github-dev` a été créée en Denmark
+East. Sa fédération `github-main` accepte uniquement
+`repo:trombatimalak/E-MATCHING-ANAPEC:ref:refs/heads/main`, avec l'audience
+`api://AzureADTokenExchange`. Elle possède le rôle `Website Contributor`
+uniquement sur la Web App. Aucun secret client n'a été créé. Les trois secrets
+GitHub Azure sont enregistrés sans exposer leurs valeurs. Les variables
+`AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL` et `AZURE_DEPLOY_ENABLED=false` sont
+configurées. Le secret `SONAR_TOKEN` et la variable `SONAR_HOST_URL` sont
+également présents.
+
+Avant tout déploiement, `/`, `/health`, `/ready` et `/docs` ont réellement
+répondu HTTP 503. Le statut Azure Running n'est donc pas présenté comme une API
+fonctionnelle.
+
+### Smoke test étendu
+
+`deployment/smoke_tests.py` contrôle désormais `/health`, `/ready`, `/docs`,
+`/openapi.json`, `/api/v1/models/info`, la prédiction synthétique et
+`/metrics`. Il vérifie le document OpenAPI, la disponibilité du moteur, les
+recommandations et scores, les séries Prometheus requises et l'absence de
+l'identifiant synthétique dans les métriques. Le scénario local positif a
+réussi sur les sept endpoints ; après arrêt de l'API, le scénario négatif a
+retourné le code 1 attendu.
+
+Le mode Azure `none` est un mode de démonstration léger sans Qwen3 ni PyTorch ;
+il ne constitue pas le choix définitif du modèle. Prometheus et Grafana ne sont
+pas déployés sur Azure : seul l'endpoint `/metrics` appartient au backend.
+
+Après ces changements, la suite complète sous Python 3.11.13 dans
+`.venv-mlops` a donné **180 tests réussis, 2 ignorés, 1 avertissement** et
+**82 %** de couverture. `pip check`, Ruff et Black (65 fichiers) ont réussi.
+Un second run dans l'environnement de développement Python 3.12 sans MLflow a
+donné 179 réussis et 3 ignorés ; l'écart correspond au test MLflow explicitement
+ignoré dans cet environnement, pas à un échec applicatif.
+
+`RAPPORT_FINAL_SAFIA.tex` a été recompilé hors du dépôt avec LaTeXmk 4.88 :
+compilation réussie, 13 pages, 421 179 octets, sans débordement ni référence
+indéfinie signalés dans le journal.

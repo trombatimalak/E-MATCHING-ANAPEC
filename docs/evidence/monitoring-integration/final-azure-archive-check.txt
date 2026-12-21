@@ -1,0 +1,6 @@
+Archive:  /tmp/ematching-final-validation-20261220/azure/ematching-azure.zip
+    testing: requirements.txt         OK
+    testing: deployment/              OK
+    testing: deployment/startup.sh    OK
+    testing: ematching_anapec-0.1.0-py3-none-any.whl   OK
+No errors detected in compressed data of /tmp/ematching-final-validation-20261220/azure/ematching-azure.zip.

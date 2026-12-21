@@ -14,6 +14,10 @@ Le pipeline s'exécute pour :
 - une pull request dont la branche cible est `main` ;
 - un lancement manuel avec `workflow_dispatch`.
 
+La PR #13 ajoute aussi `integration/cicd-quality-mlops` comme cible de pull
+request. L'équipe a autorisé l'intégration de ses changements dans la branche
+consolidée.
+
 Pour tester la branche d'intégration sans déploiement, ouvrir **Actions > CI >
 Run workflow**, sélectionner `integration/cicd-quality-mlops` et lancer le
 workflow. Le job Azure ne peut pas déployer lors d'un `workflow_dispatch` et
@@ -87,7 +91,10 @@ dépassé fait échouer le job.
 Configuration GitHub requise :
 
 - variable `SONAR_HOST_URL` : URL HTTPS joignable depuis un runner GitHub ;
-- secret `SONAR_TOKEN` : jeton d'analyse du projet `e-matching-anapec`.
+- secret `SONAR_TOKEN` : jeton d'analyse du projet
+  `trombatimalak_E-MATCHING-ANAPEC` ;
+- `sonar.organization=trombatimalak` dans `sonar-project.properties`, intégré
+  depuis la PR #13.
 
 Dans SonarQube, créer ou affecter au projet un Quality Gate portant sur le
 nouveau code : couverture ≥ 80 %, bugs = 0, vulnérabilités = 0 et duplication
@@ -126,7 +133,9 @@ L'import du paquet et le démarrage de l'API ont donc lieu hors du dépôt.
 Le job contrôle aussi que Streamlit, PyTorch, Transformers et Sentence
 Transformers ne sont pas installés. Il lance l'API avec
 `EMATCHING_MODEL=none`, attend au maximum 60 secondes et teste `/health`,
-`/ready`, `/docs` et la prédiction synthétique. Un trap shell arrête le serveur
+`/ready`, `/docs`, `/openapi.json`, `/api/v1/models/info`, la prédiction
+synthétique et `/metrics`. Le contrôle Prometheus refuse aussi la présence de
+l'identifiant synthétique dans les métriques. Un trap shell arrête le serveur
 même en cas d'échec.
 
 ## Artefacts
@@ -173,10 +182,16 @@ sélectionner l'exécution correspondant au commit. Chaque job expose ses étape
 et ses journaux. Les artefacts téléchargeables apparaissent dans la section
 **Artifacts** de la page de l'exécution.
 
-## Validation externe restante
+## Dernière validation GitHub disponible
 
-La configuration locale ne prouve ni l'accessibilité du serveur SonarQube, ni
-le résultat de son Quality Gate, ni l'exécution Linux de ces nouveaux jobs. Ces
-points devront être validés par une exécution GitHub Actions réelle après
-configuration du serveur et des identifiants. Aucun résultat externe ne doit
-être déclaré vert avant cette exécution.
+Le run CI #9, ID `50697977385`, a réellement réussi le 21 décembre 2026 sur le
+commit `5bc423d` de la PR #13 : Quality, Tests, SonarQube Cloud, JMeter, MLflow,
+Production smoke et packaging Azure sont verts. Le job de déploiement est
+`skipped`, conformément aux garde-fous. Le Quality Gate SonarCloud est
+`PASSED`, avec zéro nouvelle issue et zéro hotspot de sécurité. Pytest rapporte
+174 tests réussis, 3 ignorés et 82 % de couverture ; JMeter rapporte 0 erreur
+et un P95 de 5 ms ; MLflow rapporte une NDCG@5 test de 0,656.
+
+Ce run valide la branche SonarCloud basée sur `35c42ff`, pas encore le commit
+consolidé avec monitoring ni le smoke test étendu. Une nouvelle exécution
+GitHub complète sera donc obligatoire après intégration.

@@ -1,0 +1,19 @@
+Processing /Users/safiatirar/Desktop/EMSI/5IIR/Déploiement/projet/E-MATCHING-ANAPEC
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: ematching-anapec
+  Building wheel for ematching-anapec (pyproject.toml): started
+  Building wheel for ematching-anapec (pyproject.toml): finished with status 'done'
+  Created wheel for ematching-anapec: filename=ematching_anapec-0.1.0-py3-none-any.whl size=131137 sha256=7d28a67865849155ff92ac15ae7c37faed07010814f72afbb15e09bfb05bfb59
+  Stored in directory: /Users/safiatirar/Library/Caches/pip/wheels/6a/7c/bb/c4d382c93e39f2b209f35797eecbaed0649260a8b48735f321
+Successfully built ematching-anapec
+Wheel runtime resources are complete.
+Azure deployment package created: /tmp/ematching-monitoring-final-package/ematching-azure.zip
+Archive files:
+- deployment/startup.sh
+- ematching_anapec-0.1.0-py3-none-any.whl
+- requirements.txt

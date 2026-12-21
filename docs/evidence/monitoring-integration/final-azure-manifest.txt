@@ -1,0 +1,9 @@
+Archive:  /tmp/ematching-final-validation-20261220/azure/ematching-azure.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     2464  12-20-2026 23:17   requirements.txt
+        0  12-20-2026 23:17   deployment/
+     1384  12-20-2026 23:17   deployment/startup.sh
+   131137  12-20-2026 23:17   ematching_anapec-0.1.0-py3-none-any.whl
+---------                     -------
+   134985                     4 files

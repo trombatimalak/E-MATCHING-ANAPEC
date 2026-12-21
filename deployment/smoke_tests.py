@@ -132,6 +132,43 @@ def _validate_recommendations(body: Any) -> None:
                 raise SmokeTestError(f"predict: {field} absent ou incorrect")
 
 
+def _validate_model_info(body: Any) -> None:
+    if not isinstance(body, dict):
+        raise SmokeTestError("models/info: la réponse doit être un objet JSON")
+    if not isinstance(body.get("engine_version"), str) or not body["engine_version"]:
+        raise SmokeTestError("models/info: engine_version absent ou incorrect")
+    if not isinstance(body.get("model"), str) or not body["model"]:
+        raise SmokeTestError("models/info: modèle absent ou incorrect")
+    if not isinstance(body.get("embeddings_enabled"), bool):
+        raise SmokeTestError("models/info: embeddings_enabled absent ou incorrect")
+    if body.get("available") is not True:
+        raise SmokeTestError("models/info: moteur indisponible")
+
+
+def _validate_openapi(body: Any) -> None:
+    if not isinstance(body, dict) or not isinstance(body.get("openapi"), str):
+        raise SmokeTestError("openapi.json: document OpenAPI invalide")
+    paths = body.get("paths")
+    if not isinstance(paths, dict) or "/api/v1/matching/predict" not in paths:
+        raise SmokeTestError("openapi.json: route predict absente")
+
+
+def _validate_metrics(body: bytes, content_type: str) -> None:
+    if content_type != "text/plain":
+        raise SmokeTestError("metrics: type de contenu Prometheus invalide")
+    text = body.decode("utf-8", errors="replace")
+    required = (
+        "http_requests_total",
+        "ematching_matchings_total",
+        "ematching_process_memory_bytes",
+    )
+    missing = [metric for metric in required if metric not in text]
+    if missing:
+        raise SmokeTestError(f"metrics: séries Prometheus absentes: {missing}")
+    if PROFILE_ID in text:
+        raise SmokeTestError("metrics: identifiant de profil synthétique exposé")
+
+
 def run_smoke_tests(base_url: str, request_timeout: float, wait_timeout: float):
     _wait_until_available(base_url, request_timeout, wait_timeout)
     print("PASS GET /health")
@@ -146,6 +183,14 @@ def run_smoke_tests(base_url: str, request_timeout: float, wait_timeout: float):
         raise SmokeTestError("/docs: documentation HTML indisponible")
     print("PASS GET /docs")
 
+    openapi = _json_response(base_url, "/openapi.json", request_timeout)
+    _validate_openapi(openapi)
+    print("PASS GET /openapi.json")
+
+    model_info = _json_response(base_url, "/api/v1/models/info", request_timeout)
+    _validate_model_info(model_info)
+    print("PASS GET /api/v1/models/info")
+
     prediction = _json_response(
         base_url,
         "/api/v1/matching/predict",
@@ -157,6 +202,12 @@ def run_smoke_tests(base_url: str, request_timeout: float, wait_timeout: float):
         "PASS POST /api/v1/matching/predict "
         f"({len(prediction['recommendations'])} recommandations)"
     )
+
+    status, metrics, content_type = _request(base_url, "/metrics", request_timeout)
+    if status != 200:
+        raise SmokeTestError(f"/metrics: statut attendu 200, reçu {status}")
+    _validate_metrics(metrics, content_type)
+    print("PASS GET /metrics")
 
 
 def _positive_float(value: str) -> float:

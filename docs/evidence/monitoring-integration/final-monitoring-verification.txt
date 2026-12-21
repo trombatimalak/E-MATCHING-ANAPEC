@@ -1,0 +1,6 @@
+Docker API GET /health: status ok
+Prometheus target ematching-api: up (http://host.docker.internal:8000/metrics)
+Prometheus min(up{job=ematching-api}): 1
+Prometheus sum(ematching_matchings_total): 204
+Grafana had previously returned datasource status OK, the 9-panel ematching-prod dashboard, and query results in phase-2 evidence.
+Final unauthenticated Grafana API recheck returned HTTP 401; no credentials were inspected or changed.

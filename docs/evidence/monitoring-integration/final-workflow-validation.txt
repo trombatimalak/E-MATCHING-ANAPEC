@@ -1,0 +1,20 @@
+-- Workflow file changes from integration base --
+Both workflow files are unchanged from origin/integration/cicd-quality-mlops.
+
+-- Local workflow YAML parse --
+.github/workflows/ci.yml: YAML parse OK
+.github/workflows/deploy-azure.yml: YAML parse OK
+
+-- Required Azure guard --
+.github/workflows/ci.yml:11:  workflow_dispatch:
+.github/workflows/ci.yml:127:          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+.github/workflows/ci.yml:128:          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+.github/workflows/ci.yml:133:          if [[ -z "$SONAR_HOST_URL" ]]; then
+.github/workflows/ci.yml:134:            echo "Required repository variable SONAR_HOST_URL is missing." >&2
+.github/workflows/ci.yml:137:          if [[ "$SONAR_HOST_URL" != https://* ]]; then
+.github/workflows/ci.yml:138:            echo "SONAR_HOST_URL must use HTTPS and be reachable by GitHub runners." >&2
+.github/workflows/ci.yml:141:          if [[ -z "$SONAR_TOKEN" ]]; then
+.github/workflows/ci.yml:142:            echo "Required repository secret SONAR_TOKEN is missing." >&2
+.github/workflows/ci.yml:149:          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+.github/workflows/ci.yml:150:          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+.github/workflows/ci.yml:494:      deploy_enabled: ${{ vars.AZURE_DEPLOY_ENABLED == 'true' }}

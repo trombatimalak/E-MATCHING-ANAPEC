@@ -1,0 +1,5 @@
+PASS GET /health
+PASS GET /ready
+PASS GET /docs
+PASS POST /api/v1/matching/predict (3 recommandations)
+Tous les smoke tests ont réussi sur http://127.0.0.1:18473
