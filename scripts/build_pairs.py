@@ -12,15 +12,25 @@ N_ANNOTATION = 400
 SEP = "|"
 
 
-def assign_split(df: pd.DataFrame, id_col: str, job_col: str, rng: random.Random):
-    """Sépare les identifiants en train/test, de façon stratifiée par métier."""
+def assign_split(
+    df: pd.DataFrame,
+    id_col: str,
+    job_col: str,
+    rng: random.Random,
+    share: float = TEST_SHARE,
+    held_out: str = "test",
+):
+    """Sépare les identifiants en train/held_out, de façon stratifiée par métier.
+
+    Par défaut : train/test avec TEST_SHARE (comportement de build_pairs).
+    Réutilisé avec share/held_out pour tirer le jeu de validation dans le train."""
     split = {}
     for _, group in df.groupby(job_col):
         ids = group[id_col].tolist()
         rng.shuffle(ids)
-        n_test = round(len(ids) * TEST_SHARE)
+        n_held_out = round(len(ids) * share)
         for position, identifier in enumerate(ids):
-            split[identifier] = "test" if position < n_test else "train"
+            split[identifier] = held_out if position < n_held_out else "train"
     return split
 
 

@@ -1,10 +1,20 @@
 """Chargement des données (ESCO, profils, offres)."""
 
+import sys
 from pathlib import Path
 
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+def _runtime_root() -> Path:
+    """Racine des ressources, depuis les sources ou un wheel installé."""
+    source_root = Path(__file__).resolve().parents[2]
+    if (source_root / "data" / "processed").is_dir():
+        return source_root
+    return Path(sys.prefix)
+
+
+PROJECT_ROOT = _runtime_root()
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 ESCO_DIR = RAW_DIR / "esco"

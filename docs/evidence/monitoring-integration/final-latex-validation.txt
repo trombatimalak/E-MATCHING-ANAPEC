@@ -1,0 +1,10 @@
+Command:
+latexmk -xelatex -interaction=nonstopmode -halt-on-error \
+  -outdir=/tmp/ematching-final-validation-current/latex RAPPORT_FINAL_SAFIA.tex
+
+Result: PASS. PDF generated with 13 pages (242828 bytes).
+The final pass completed without fatal errors or overfull boxes. XeLaTeX
+reported that inputenc is ignored with UTF-8 engines; this is an expected
+package warning and did not affect compilation.
+PDF location:
+/tmp/ematching-final-validation-current/latex/RAPPORT_FINAL_SAFIA.pdf

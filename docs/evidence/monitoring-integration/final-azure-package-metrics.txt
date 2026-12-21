@@ -1,0 +1,111 @@
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 842.0
+python_gc_objects_collected_total{generation="1"} 99.0
+python_gc_objects_collected_total{generation="2"} 329.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 309.0
+python_gc_collections_total{generation="1"} 28.0
+python_gc_collections_total{generation="2"} 2.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="11",patchlevel="13",version="3.11.13"} 1.0
+# HELP http_requests_total Requêtes HTTP
+# TYPE http_requests_total counter
+http_requests_total{handler="/health",method="GET",status="200"} 1.0
+http_requests_total{handler="/ready",method="GET",status="200"} 1.0
+http_requests_total{handler="unmatched",method="GET",status="200"} 1.0
+http_requests_total{handler="/api/v1/matching/predict",method="POST",status="200"} 1.0
+# HELP http_requests_created Requêtes HTTP
+# TYPE http_requests_created gauge
+http_requests_created{handler="/health",method="GET",status="200"} 1.7978090483354769e+09
+http_requests_created{handler="/ready",method="GET",status="200"} 1.79780904833921e+09
+http_requests_created{handler="unmatched",method="GET",status="200"} 1.797809048341054e+09
+http_requests_created{handler="/api/v1/matching/predict",method="POST",status="200"} 1.797809048353482e+09
+# HELP http_request_duration_seconds Durée des requêtes HTTP
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{handler="/health",le="0.05",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="0.1",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="0.25",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="0.5",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="1.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="2.5",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="5.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="10.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/health",le="+Inf",method="GET"} 1.0
+http_request_duration_seconds_count{handler="/health",method="GET"} 1.0
+http_request_duration_seconds_sum{handler="/health",method="GET"} 0.003931788000045344
+http_request_duration_seconds_bucket{handler="/ready",le="0.05",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="0.1",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="0.25",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="0.5",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="1.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="2.5",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="5.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="10.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="/ready",le="+Inf",method="GET"} 1.0
+http_request_duration_seconds_count{handler="/ready",method="GET"} 1.0
+http_request_duration_seconds_sum{handler="/ready",method="GET"} 0.0018411400014883839
+http_request_duration_seconds_bucket{handler="unmatched",le="0.05",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="0.1",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="0.25",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="0.5",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="1.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="2.5",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="5.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="10.0",method="GET"} 1.0
+http_request_duration_seconds_bucket{handler="unmatched",le="+Inf",method="GET"} 1.0
+http_request_duration_seconds_count{handler="unmatched",method="GET"} 1.0
+http_request_duration_seconds_sum{handler="unmatched",method="GET"} 0.00037916899600531906
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="0.05",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="0.1",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="0.25",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="0.5",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="1.0",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="2.5",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="5.0",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="10.0",method="POST"} 1.0
+http_request_duration_seconds_bucket{handler="/api/v1/matching/predict",le="+Inf",method="POST"} 1.0
+http_request_duration_seconds_count{handler="/api/v1/matching/predict",method="POST"} 1.0
+http_request_duration_seconds_sum{handler="/api/v1/matching/predict",method="POST"} 0.008974150005087722
+# HELP http_request_duration_seconds_created Durée des requêtes HTTP
+# TYPE http_request_duration_seconds_created gauge
+http_request_duration_seconds_created{handler="/health",method="GET"} 1.797809048335527e+09
+http_request_duration_seconds_created{handler="/ready",method="GET"} 1.7978090483392398e+09
+http_request_duration_seconds_created{handler="unmatched",method="GET"} 1.797809048341082e+09
+http_request_duration_seconds_created{handler="/api/v1/matching/predict",method="POST"} 1.7978090483535502e+09
+# HELP ematching_matchings_total Nombre de matchings exécutés
+# TYPE ematching_matchings_total counter
+ematching_matchings_total{engine="rule-semantic-v2"} 1.0
+# HELP ematching_matchings_created Nombre de matchings exécutés
+# TYPE ematching_matchings_created gauge
+ematching_matchings_created{engine="rule-semantic-v2"} 1.7978090483527522e+09
+# HELP ematching_top_score Meilleur score de chaque Top 5
+# TYPE ematching_top_score histogram
+ematching_top_score_bucket{le="0.1"} 0.0
+ematching_top_score_bucket{le="0.2"} 0.0
+ematching_top_score_bucket{le="0.3"} 0.0
+ematching_top_score_bucket{le="0.4"} 1.0
+ematching_top_score_bucket{le="0.5"} 1.0
+ematching_top_score_bucket{le="0.6"} 1.0
+ematching_top_score_bucket{le="0.7"} 1.0
+ematching_top_score_bucket{le="0.8"} 1.0
+ematching_top_score_bucket{le="0.9"} 1.0
+ematching_top_score_bucket{le="1.0"} 1.0
+ematching_top_score_bucket{le="+Inf"} 1.0
+ematching_top_score_count 1.0
+ematching_top_score_sum 0.3016
+# HELP ematching_top_score_created Meilleur score de chaque Top 5
+# TYPE ematching_top_score_created gauge
+ematching_top_score_created 1.797809037396121e+09
+# HELP ematching_cv_parsed_total CV analysés
+# TYPE ematching_cv_parsed_total counter
+# HELP ematching_process_memory_bytes Mémoire résidente du processus
+# TYPE ematching_process_memory_bytes gauge
+ematching_process_memory_bytes 1.11562752e+08

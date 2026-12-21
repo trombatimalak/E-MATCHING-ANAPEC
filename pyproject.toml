@@ -6,32 +6,66 @@ build-backend = "setuptools.build_meta"
 name = "ematching-anapec"
 version = "0.1.0"
 description = "Prototype E-Matching candidat-offre (capstone ANAPEC)"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.13"
 dependencies = [
-    "fastapi",
-    "pandas",
-    "numpy",
-    "pydantic",
-    "scikit-learn",
-    "pdfplumber",  # lecture des CV PDF (licence MIT)
-    "psycopg[binary]",  # accès PostgreSQL sans ORM
-    "python-multipart",  # formulaires multipart pour l'upload des CV
-    "python-docx>=1.1",  # lecture des CV Word
-    "rapidfuzz",  # comparaison approchée (fautes de frappe)
-    "uvicorn",
+    "fastapi==0.165.2",
+    # NumPy 2.5+ exige Python 3.12 ; 2.4 reste compatible avec Python 3.11.
+    "numpy==2.4.6",
+    "pandas==3.1.2",
+    "pdfplumber==0.11.11",  # lecture des CV PDF (licence MIT)
+    "prometheus-client==0.27.0",  # exposition des métriques de l'API
+    "psycopg[binary]==3.3.10",  # accès PostgreSQL sans ORM
+    "psutil==7.2.2",  # mesure mémoire du processus pour Prometheus
+    "pydantic==2.14.4",
+    "python-docx==1.2.0",  # lecture des CV Word
+    "python-multipart==0.0.34",  # formulaires multipart pour l'upload
+    "rapidfuzz==3.14.7",  # comparaison approchée (fautes de frappe)
+    "scikit-learn==1.9.1",
+    # SciPy 1.18+ exige Python 3.12 ; 1.17 reste compatible avec Python 3.11.
+    "scipy==1.17.1",  # statistiques de scripts/evaluate_gold.py
+    "uvicorn==0.56.0",
 ]
 
 [project.optional-dependencies]
-dev = ["ruff", "black", "pytest", "httpx", "pytest-cov"]
-frontend = ["httpx>=0.27", "streamlit>=1.54,<2"]
+dev = [
+    "black==26.12.0",
+    "httpx==0.29.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]
+frontend = [
+    "httpx==0.29.0",
+    "streamlit==1.68.0",
+    # Dépendance Streamlit active sur Linux mais pas sur macOS. La déclarer
+    # ici permet au verrou généré sur macOS de rester complet pour la CI Linux.
+    "watchdog>=2.1.5,<8; platform_system != 'Darwin'",
+]
 # Embeddings (P2) : installe aussi PyTorch (plusieurs centaines de Mo).
 nlp = ["sentence-transformers>=3.0", "transformers>=4.51"]
+
+# MLOps : suivi des expériences et sélection du modèle, hors production.
+mlops = ["mlflow==3.18.2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
 "ematching.frontend" = ["styles.css"]
+
+# Ressources minimales nécessaires au Recommender installé depuis un wheel.
+[tool.setuptools.data-files]
+"config" = [
+    "config/business_rules.toml",
+    "config/matching.toml",
+    "config/matching_learned_e5-small.toml",
+    "config/matching_learned_qwen3-0.6b.toml",
+]
+"data/lexicon" = ["data/lexicon/skills_synonyms.csv"]
+"data/processed" = [
+    "data/processed/offers.csv",
+    "data/processed/skills_referential.csv",
+]
 
 [tool.black]
 line-length = 88

@@ -1,0 +1,8 @@
+Final revalidation attempt:
+
+GET http://127.0.0.1:3000/api/datasources/uid/prometheus/health
+Result: HTTP 401 Unauthorized when requested without credentials.
+
+The earlier phase-2 response is preserved separately in
+grafana-datasource-health.json and records status OK. No Grafana credentials
+were inspected or changed during this recheck.

@@ -1,0 +1,318 @@
+{
+  "selection_metric": "NDCG@5",
+  "validation": [
+    {
+      "name": "recouvrement alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "recouvrement alpha=0.3",
+        "engine": "recouvrement",
+        "model": "none",
+        "weights_kind": "recouvrement",
+        "weights": "{\"skills\": 1.0}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 1.0
+      },
+      "metrics": {
+        "P@5": 0.40476190476190477,
+        "R@5": 0.6581881533101045,
+        "MRR": 0.7559126984126985,
+        "NDCG@5": 0.7171294642644204
+      },
+      "seconds_per_profile": 0.005152811900535155
+    },
+    {
+      "name": "règles a priori alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "règles a priori alpha=0.3",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "a priori",
+        "weights": "{\"education\": 0.1, \"experience\": 0.15, \"location\": 0.05, \"nice_to_have\": 0.05, \"semantic\": 0.2, \"skills\": 0.45}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 0.45,
+        "w_semantic": 0.2,
+        "w_experience": 0.15,
+        "w_education": 0.1,
+        "w_location": 0.05,
+        "w_nice_to_have": 0.05
+      },
+      "metrics": {
+        "P@5": 0.4238095238095238,
+        "R@5": 0.7110336817653891,
+        "MRR": 0.8208049886621315,
+        "NDCG@5": 0.7458831345329122
+      },
+      "seconds_per_profile": 0.00337943094893403
+    },
+    {
+      "name": "règles appris alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "règles appris alpha=0.3",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "appris",
+        "weights": "{\"experience\": 0.4157, \"nice_to_have\": 0.1705, \"skills\": 0.4137}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_experience": 0.4157,
+        "w_nice_to_have": 0.1705,
+        "w_skills": 0.4137
+      },
+      "metrics": {
+        "P@5": 0.4,
+        "R@5": 0.6789198606271777,
+        "MRR": 0.8045351473922903,
+        "NDCG@5": 0.6908582485964122
+      },
+      "seconds_per_profile": 0.002147297618821973
+    },
+    {
+      "name": "hybride qwen3-0.6b a priori alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "hybride qwen3-0.6b a priori alpha=0.3",
+        "engine": "hybride",
+        "model": "qwen3-0.6b",
+        "weights_kind": "a priori",
+        "weights": "{\"education\": 0.1, \"experience\": 0.15, \"location\": 0.05, \"nice_to_have\": 0.05, \"semantic\": 0.2, \"skills\": 0.45}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": 0.7,
+        "selection_metric": "NDCG@5",
+        "w_skills": 0.45,
+        "w_semantic": 0.2,
+        "w_experience": 0.15,
+        "w_education": 0.1,
+        "w_location": 0.05,
+        "w_nice_to_have": 0.05
+      },
+      "metrics": {
+        "P@5": 0.42857142857142855,
+        "R@5": 0.7224157955865274,
+        "MRR": 0.8152777777777778,
+        "NDCG@5": 0.760777186879829
+      },
+      "seconds_per_profile": 1.980271628569989
+    },
+    {
+      "name": "hybride qwen3-0.6b appris alpha=0.3",
+      "informative": false,
+      "params": {
+        "config_name": "hybride qwen3-0.6b appris alpha=0.3",
+        "engine": "hybride",
+        "model": "qwen3-0.6b",
+        "weights_kind": "appris",
+        "weights": "{\"experience\": 0.3403, \"nice_to_have\": 0.1238, \"semantic\": 0.2395, \"skills\": 0.2963}",
+        "context_strength": 0.3,
+        "context_strength_source": "config/business_rules.toml",
+        "informative": false,
+        "skill_threshold": 0.7,
+        "selection_metric": "NDCG@5",
+        "w_experience": 0.3403,
+        "w_nice_to_have": 0.1238,
+        "w_semantic": 0.2395,
+        "w_skills": 0.2963
+      },
+      "metrics": {
+        "P@5": 0.3761904761904762,
+        "R@5": 0.6477932636469222,
+        "MRR": 0.725,
+        "NDCG@5": 0.6557840158405583
+      },
+      "seconds_per_profile": 1.950081699999005
+    },
+    {
+      "name": "recouvrement alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "recouvrement alpha=0",
+        "engine": "recouvrement",
+        "model": "none",
+        "weights_kind": "recouvrement",
+        "weights": "{\"skills\": 1.0}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 1.0
+      },
+      "metrics": {
+        "P@5": 0.41904761904761906,
+        "R@5": 0.6988385598141695,
+        "MRR": 0.7557142857142857,
+        "NDCG@5": 0.7197352068695617
+      },
+      "seconds_per_profile": 0.004345383334328376
+    },
+    {
+      "name": "règles a priori alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "règles a priori alpha=0",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "a priori",
+        "weights": "{\"education\": 0.1, \"experience\": 0.15, \"location\": 0.05, \"nice_to_have\": 0.05, \"semantic\": 0.2, \"skills\": 0.45}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_skills": 0.45,
+        "w_semantic": 0.2,
+        "w_experience": 0.15,
+        "w_education": 0.1,
+        "w_location": 0.05,
+        "w_nice_to_have": 0.05
+      },
+      "metrics": {
+        "P@5": 0.4333333333333333,
+        "R@5": 0.7346109175377469,
+        "MRR": 0.8322649572649572,
+        "NDCG@5": 0.7556726077417042
+      },
+      "seconds_per_profile": 0.002436640478360156
+    },
+    {
+      "name": "règles appris alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "règles appris alpha=0",
+        "engine": "règles",
+        "model": "none",
+        "weights_kind": "appris",
+        "weights": "{\"experience\": 0.4157, \"nice_to_have\": 0.1705, \"skills\": 0.4137}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": null,
+        "selection_metric": "NDCG@5",
+        "w_experience": 0.4157,
+        "w_nice_to_have": 0.1705,
+        "w_skills": 0.4137
+      },
+      "metrics": {
+        "P@5": 0.4428571428571429,
+        "R@5": 0.7529036004645762,
+        "MRR": 0.856074481074481,
+        "NDCG@5": 0.7482403223215395
+      },
+      "seconds_per_profile": 0.002261173811608127
+    },
+    {
+      "name": "hybride qwen3-0.6b a priori alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "hybride qwen3-0.6b a priori alpha=0",
+        "engine": "hybride",
+        "model": "qwen3-0.6b",
+        "weights_kind": "a priori",
+        "weights": "{\"education\": 0.1, \"experience\": 0.15, \"location\": 0.05, \"nice_to_have\": 0.05, \"semantic\": 0.2, \"skills\": 0.45}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": 0.7,
+        "selection_metric": "NDCG@5",
+        "w_skills": 0.45,
+        "w_semantic": 0.2,
+        "w_experience": 0.15,
+        "w_education": 0.1,
+        "w_location": 0.05,
+        "w_nice_to_have": 0.05
+      },
+      "metrics": {
+        "P@5": 0.4666666666666667,
+        "R@5": 0.785423925667828,
+        "MRR": 0.861904761904762,
+        "NDCG@5": 0.8033942457120485
+      },
+      "seconds_per_profile": 1.9022329309511752
+    },
+    {
+      "name": "hybride qwen3-0.6b appris alpha=0",
+      "informative": true,
+      "params": {
+        "config_name": "hybride qwen3-0.6b appris alpha=0",
+        "engine": "hybride",
+        "model": "qwen3-0.6b",
+        "weights_kind": "appris",
+        "weights": "{\"experience\": 0.3403, \"nice_to_have\": 0.1238, \"semantic\": 0.2395, \"skills\": 0.2963}",
+        "context_strength": 0.0,
+        "context_strength_source": "--context-strengths",
+        "informative": true,
+        "skill_threshold": 0.7,
+        "selection_metric": "NDCG@5",
+        "w_experience": 0.3403,
+        "w_nice_to_have": 0.1238,
+        "w_semantic": 0.2395,
+        "w_skills": 0.2963
+      },
+      "metrics": {
+        "P@5": 0.4809523809523809,
+        "R@5": 0.8098141695702671,
+        "MRR": 0.8857142857142858,
+        "NDCG@5": 0.8013335712220198
+      },
+      "seconds_per_profile": 2.002260878571265
+    }
+  ],
+  "validation_max_P@5": 0.6333333333333334,
+  "training": {
+    "none": {
+      "n_pairs": 1003,
+      "n_excluded_validation_pairs": 251,
+      "coefficients": {
+        "experience": 5.454142887239592,
+        "nice_to_have": 2.237153762960098,
+        "skills": 5.427546124306579
+      }
+    },
+    "qwen3-0.6b": {
+      "n_pairs": 1003,
+      "n_excluded_validation_pairs": 251,
+      "coefficients": {
+        "experience": 5.611632976613171,
+        "nice_to_have": 2.041956790314057,
+        "semantic": 3.95013070963294,
+        "skills": 4.886902268829887
+      }
+    }
+  },
+  "selected": "hybride qwen3-0.6b a priori alpha=0.3",
+  "ties": [
+    "hybride qwen3-0.6b a priori alpha=0.3"
+  ],
+  "test": {
+    "metrics": {
+      "P@5": 0.23333333333333334,
+      "R@5": 0.8964285714285715,
+      "MRR": 0.6160609857978279,
+      "NDCG@5": 0.6899851861978159
+    },
+    "seconds_per_profile": 1.121820912220412,
+    "max_P@5": 0.27111111111111114,
+    "n_profiles": 90,
+    "n_offers": 48
+  },
+  "test_thresholds": {
+    "NDCG@5": 0.6
+  },
+  "threshold_passed": true,
+  "threshold_reasons": []
+}

@@ -1,0 +1,11 @@
+# Pondérations « a priori » retenues par scripts/train_and_select.py (normalisées) — ne pas modifier à la main.
+# Configuration hybride qwen3-0.6b a priori alpha=0.3 ; adoption en production : décision d'équipe.
+# Générées le 2026-12-20.
+
+[weights]
+skills = 0.45
+semantic = 0.2
+experience = 0.15
+education = 0.1
+location = 0.05
+nice_to_have = 0.05

@@ -1,0 +1,17 @@
+2026/12/20 23:15:47 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/20 23:15:47 INFO mlflow.store.db.utils: Updating database tables
+Validation : 42 profils x 102 offres ; P@5 maximale possible = 0.633
+α de production = 0.3 (config/business_rules.toml)
+Poids appris (none) sur 1003 paires train (251 paires de profils de validation exclues)
+
+configuration                           P@5    R@5    MRR  NDCG@5  s/profil  rôle
+recouvrement alpha=0.3                0.405  0.658  0.756   0.717     0.004  sélection
+règles a priori alpha=0.3             0.424  0.711  0.821   0.746     0.004  sélection
+règles appris alpha=0.3               0.400  0.679  0.805   0.691     0.007  sélection
+
+Configuration retenue (NDCG@5 validation) : règles a priori alpha=0.3
+
+Test (90 profils x 48 offres, P@5 maximale possible = 0.271) : P@5 0.229, R@5 0.871, MRR 0.623, NDCG@5 0.656
+Sauvegardé dans /tmp/ematching-final-validation-20261220/mlflow/model-selection : selected_config.json, metrics.json, selected_weights.toml
+
+SUCCÈS : seuils du test atteints (NDCG@5 >= 0.6)
