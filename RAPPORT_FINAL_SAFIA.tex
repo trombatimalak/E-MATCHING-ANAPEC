@@ -57,9 +57,10 @@ des smoke tests, sans déploiement distant. La cible Prometheus est restée
 \texttt{UP} après JMeter et le compteur a atteint 204 après les 200 requêtes
 synthétiques. Grafana avait précédemment confirmé sa datasource et son
 dashboard à neuf panneaux ; une nouvelle consultation de son API sans
-authentification a répondu HTTP 401. Les blocages externes restent le quota
-App Service F1 institutionnel documenté à zéro et la configuration SonarQube
-manquante lors des derniers runs CI disponibles.
+authentification a répondu HTTP 401. Depuis ces validations locales, la Web App
+F1 a été créée en Denmark East et la PR SonarCloud \#13 a obtenu une Quality
+Gate verte. Les paramètres GitHub OIDC ont depuis été configurés ; restent à
+valider le commit consolidé et le déploiement réel.
 
 \chapter{Contexte, objectifs et périmètre}
 
@@ -129,7 +130,8 @@ Le lanceur POSIX \texttt{deployment/startup.sh} démarre
 \texttt{ematching.api.app:app} sur \texttt{0.0.0.0}, accepte le port injecté et
 propage le signal d'arrêt au processus Uvicorn. Les smoke tests HTTP utilisent
 un profil synthétique et valident la disponibilité, la préparation, la
-documentation et la structure des recommandations. Le mode
+documentation, OpenAPI, les informations du modèle, la structure des
+recommandations et les métriques Prometheus. Le mode
 \texttt{EMATCHING\_MODEL=none} permet ces contrôles sans téléchargement de
 modèle lourd.
 
@@ -171,38 +173,24 @@ cette exécution est conservé dans
 
 \section{État GitHub Actions}
 
-Les runs Actions \#5 et \#6 ont été exécutés sur le commit
-\texttt{35c42ff} de la branche qualité, et non sur la branche intégrée de
-monitoring. Pour les deux runs, qualité, tests, smoke de
-production, JMeter et MLflow ont réussi. SonarQube a échoué avant l'analyse,
-lors de la validation de configuration, car \texttt{SONAR\_HOST\_URL} et
-\texttt{SONAR\_TOKEN} n'étaient pas disponibles. L'analyse et la Quality Gate
-n'ont donc pas été exécutées ; la préparation du déploiement a été ignorée.
-Les exécutions sont consultables : \href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50678945591}{run \#5}
-et \href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50679111683}{run \#6}.
+Les runs historiques \#5 et \#6 sur \texttt{35c42ff} avaient validé qualité,
+tests, smoke de production, JMeter et MLflow, mais pas SonarCloud. Les runs
+\#7 et \#8 de la PR \#13 avaient ensuite échoué avant le démarrage des jobs à
+cause de la structure YAML ; ils restent des preuves historiques d'échec.
 
-Aucun run Actions n'est disponible pour la branche dédiée ; le code applicatif
-revalidé est \texttt{a551520} et les commits publiés ensuite ne changent que la
-documentation et les preuves. Le workflow expose un déclenchement manuel, mais
-ses déclencheurs automatiques ne comprennent pas cette branche. Les résultats
-locaux ci-dessus ne sont donc pas présentés comme des validations GitHub
-Actions.
+Cette situation est résolue par le commit \texttt{5bc423d}. Le
+\href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697977385}{run CI \#9}
+de la PR \#13 a réellement réussi sous Linux : Quality, Tests, SonarCloud,
+JMeter, MLflow, Production smoke et packaging Azure sont verts ; le job de
+déploiement est correctement ignoré. Pytest rapporte 174 tests réussis, 3
+ignorés et 82\,\% de couverture. JMeter rapporte zéro erreur et un P95 de
+5\,ms. MLflow rapporte une NDCG@5 test de 0.656. SonarCloud retourne
+\texttt{QUALITY GATE STATUS: PASSED}, zéro nouvelle issue et zéro hotspot.
 
-La PR \#13 d'Imane vers la branche qualité est ouverte, avec un statut de
-vérification \texttt{pending}; son head actuel est \texttt{ff7e9a5}. Elle modifie
-\path{sonar-project.properties} et \path{.github/workflows/ci.yml}. Le
-premier ajout (`60b7e9c`) imbriquait \texttt{pull\_request} sous
-\texttt{push}; le dernier (`ff7e9a5`) place \texttt{branches} au niveau
-supérieur. L'analyse YAML trouve \texttt{pull\_request: null} et un événement
-\texttt{branches} invalide. Les runs Actions
-\href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608}{\#7}
-et
-\href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050}{\#8}
-ont échoué sans démarrer de job. La PR n'est ni fusionnée ni incluse dans la
-branche testée ; elle ne fournit pas la variable
-\texttt{SONAR\_HOST\_URL} ou le secret \texttt{SONAR\_TOKEN}. Corriger et
-valider cette PR avant son intégration à la branche qualité, puis consolider
-le monitoring sur cette base.
+L'équipe a autorisé l'intégration des changements de la PR \#13 dans la
+branche de consolidation. Son run reste basé sur la branche qualité
+\texttt{35c42ff}; il ne remplace donc pas la validation du commit consolidé
+avec monitoring.
 
 \chapter{Intégration et preuves Prometheus/Grafana}
 
@@ -320,16 +308,13 @@ aucune modification de l'archive.
         \path{integration/cicd-quality-mlops}, puis une mise à jour de la
         tête de la PR \#11 après revue. Aucun merge vers \texttt{main} n'a été
         effectué.
-  \item \textbf{Quota Azure :} le quota App Service F1 institutionnel est
-        documenté à zéro dans les régions examinées. La création d'une Web App
-        attend une attribution ou une hausse de quota approuvée.
-  \item \textbf{SonarQube :} le dernier run documenté ne disposait pas de l'URL
-        et du jeton Sonar requis. Les variables attendues sont
-        \texttt{SONAR\_HOST\_URL} et \texttt{SONAR\_TOKEN} ; les configurer puis
-        relancer le workflow pour obtenir une analyse et un verdict Quality
-        Gate. Les runs \#7 et \#8 de la PR \#13 ont échoué sans job ;
-        l'analyse YAML confirme la structure invalide de ses déclencheurs.
-        Corriger et valider avant merge.
+  \item \textbf{Azure :} la Web App Linux Python 3.11 existe sur un plan F1
+        gratuit en Denmark East. Avant déploiement, les endpoints répondent
+        HTTP 503. Le build Oryx est activé et l'identité OIDC dédiée possède le
+        rôle \texttt{Website Contributor} limité à cette Web App.
+  \item \textbf{SonarCloud :} la Quality Gate de la PR \#13 est verte sur le
+        run \#9. Ses changements sont intégrés dans la consolidation locale,
+        dont le commit devra obtenir son propre verdict.
   \item \textbf{Windows :} Smart App Control n'a pas été désactivé. L'équipe
         IT doit valider Psycopg dans un environnement Windows autorisé.
   \item \textbf{Déploiement :} \texttt{AZURE\_DEPLOY\_ENABLED=false} reste la
@@ -339,10 +324,9 @@ aucune modification de l'archive.
         Lors de la revalidation finale, l'API Grafana sans authentification a
         répondu HTTP 401 ; aucune information d'authentification n'a été
         consultée ou modifiée.
-  \item \textbf{GitHub Actions :} aucun run n'est disponible sur la branche
-        intégrée. Les runs \#5 et \#6 portent sur le commit antérieur
-        \texttt{35c42ff}; les résultats locaux ne remplacent pas cette
-        validation.
+  \item \textbf{GitHub Actions :} le run \#9 valide \texttt{5bc423d}, mais pas
+        encore la branche intégrée avec monitoring. Les paramètres GitHub OIDC
+        sont configurés ; un run complet du commit final reste nécessaire.
 \end{itemize}
 
 \chapter{Conclusion}
@@ -353,13 +337,13 @@ observé avec des données synthétiques, la suite locale intégrée a réussi e
 package de préparation Azure a été construit, installé et vérifié par
 checksum. Les contrôles obligatoires du pipeline n'ont pas été contournés.
 
-Les preuves ne démontrent ni une Quality Gate SonarQube, ni un run GitHub
-Actions du commit intégré, ni une disponibilité Azure. La publication sur la
-branche d'intégration dédiée ne met pas à jour automatiquement la PR \#11 :
-une PR intermédiaire vers \path{integration/cicd-quality-mlops} est le
-chemin recommandé pour préserver l'historique et les autres contributions.
-Le quota App Service et les paramètres SonarQube restent les deux blocages
-externes prioritaires.
+Les preuves démontrent désormais une Quality Gate SonarCloud réelle sur la PR
+\#13, ainsi que l'existence de l'infrastructure F1 et de l'identité OIDC. Elles
+ne démontrent pas encore un run GitHub Actions du commit consolidé ni une API
+Azure disponible. Les changements de la PR \#13 sont intégrés localement et
+les paramètres GitHub OIDC sont enregistrés. La fusion vers \texttt{main} et le
+déploiement doivent encore être explicitement autorisés. Aucun de ces jalons
+ne doit être contourné.
 
 La version finale de ce document a été compilée localement avec \texttt{latexmk}
 et les options \texttt{-pdf}, \texttt{-interaction=nonstopmode} et

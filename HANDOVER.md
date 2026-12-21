@@ -1211,3 +1211,92 @@ présentation ont été mis à jour avec les résultats finaux réels. Le rappor
 le journal de cette compilation.
 L'audit du workflow de la PR #13 est dans
 `docs/evidence/monitoring-integration/final-pr13-workflow-audit.txt`.
+
+## Phase 17 — Audit final GitHub, Azure et OIDC
+
+Date : 21 décembre 2026. Branche auditée :
+`integration/cicd-quality-mlops-monitoring`, commit publié `149a545`. Le
+worktree était propre et synchronisé au début de la phase. La référence locale
+`backup/integration-monitoring-before-sonarcloud-20261221` protège cet état.
+
+### GitHub et SonarCloud
+
+Après `git fetch origin`, la tête de `feature/sonarcloud-ci` est `5bc423d`.
+La PR #13 est ouverte, non brouillon et fusionnable vers
+`integration/cicd-quality-mlops`. Elle contient quatre commits après la base
+`35c42ff` et ne modifie que `.github/workflows/ci.yml` et
+`sonar-project.properties`. `git merge-tree` ne prévoit aucun conflit avec la
+branche monitoring. La PR n'avait aucune revue enregistrée dans GitHub.
+L'équipe a ensuite explicitement autorisé son intégration dans la branche de
+consolidation. La fusion locale sans conflit est en cours de validation avant
+publication.
+
+Le run CI #9, ID `50697977385`, correspond exactement à `5bc423d` et a réussi :
+
+- Quality, Tests, SonarQube, JMeter, MLflow, Production smoke et package Azure
+  sont verts ; le déploiement Azure est `skipped` ;
+- Linux Python 3.11.18 : 174 tests réussis, 3 ignorés, couverture 82 % ;
+- Quality Gate SonarCloud : `PASSED`, zéro nouvelle issue, zéro hotspot ;
+- JMeter : 200 requêtes, zéro erreur, P95 5 ms ;
+- MLflow : NDCG@5 test 0,656, seuil 0,60 atteint ;
+- cinq artefacts existent : `test-reports`, `performance-reports`,
+  `model-selection`, `production-smoke-logs` et
+  `azure-deployment-package`.
+
+Ce run valide la branche SonarCloud basée sur `35c42ff`, pas encore la branche
+consolidée avec monitoring. Un nouveau run complet reste obligatoire après
+intégration.
+
+### Azure App Service et OIDC
+
+L'abonnement `Azure for Students` est actif. Le Resource Group
+`rg-ematching-anapec-dev` existe ; le plan Linux
+`asp-ematching-anapec-dev` est F1 Free en Denmark East et la Web App
+`ematching-anapec-api-dev` est Running sous Python 3.11, HTTPS uniquement,
+avec un worker. La commande enregistrée est `bash deployment/startup.sh` et
+correspond au chemin réel dans le ZIP.
+
+Les paramètres légers sont `EMATCHING_MODEL=none`, `WEB_CONCURRENCY=1` et
+`UVICORN_LOG_LEVEL=info`. `SCM_DO_BUILD_DURING_DEPLOYMENT=true` a été ajouté
+pour que le ZIP Deploy exécute Oryx et installe `requirements.txt` puis le
+wheel. `ENABLE_ORYX_BUILD` et `WEBSITE_RUN_FROM_PACKAGE` restent absents afin
+d'éviter une stratégie incompatible.
+
+L'identité managée `id-ematching-anapec-github-dev` a été créée en Denmark
+East. Sa fédération `github-main` accepte uniquement
+`repo:trombatimalak/E-MATCHING-ANAPEC:ref:refs/heads/main`, avec l'audience
+`api://AzureADTokenExchange`. Elle possède le rôle `Website Contributor`
+uniquement sur la Web App. Aucun secret client n'a été créé. Les trois secrets
+GitHub Azure sont enregistrés sans exposer leurs valeurs. Les variables
+`AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL` et `AZURE_DEPLOY_ENABLED=false` sont
+configurées. Le secret `SONAR_TOKEN` et la variable `SONAR_HOST_URL` sont
+également présents.
+
+Avant tout déploiement, `/`, `/health`, `/ready` et `/docs` ont réellement
+répondu HTTP 503. Le statut Azure Running n'est donc pas présenté comme une API
+fonctionnelle.
+
+### Smoke test étendu
+
+`deployment/smoke_tests.py` contrôle désormais `/health`, `/ready`, `/docs`,
+`/openapi.json`, `/api/v1/models/info`, la prédiction synthétique et
+`/metrics`. Il vérifie le document OpenAPI, la disponibilité du moteur, les
+recommandations et scores, les séries Prometheus requises et l'absence de
+l'identifiant synthétique dans les métriques. Le scénario local positif a
+réussi sur les sept endpoints ; après arrêt de l'API, le scénario négatif a
+retourné le code 1 attendu.
+
+Le mode Azure `none` est un mode de démonstration léger sans Qwen3 ni PyTorch ;
+il ne constitue pas le choix définitif du modèle. Prometheus et Grafana ne sont
+pas déployés sur Azure : seul l'endpoint `/metrics` appartient au backend.
+
+Après ces changements, la suite complète sous Python 3.11.13 dans
+`.venv-mlops` a donné **180 tests réussis, 2 ignorés, 1 avertissement** et
+**82 %** de couverture. `pip check`, Ruff et Black (65 fichiers) ont réussi.
+Un second run dans l'environnement de développement Python 3.12 sans MLflow a
+donné 179 réussis et 3 ignorés ; l'écart correspond au test MLflow explicitement
+ignoré dans cet environnement, pas à un échec applicatif.
+
+`RAPPORT_FINAL_SAFIA.tex` a été recompilé hors du dépôt avec LaTeXmk 4.88 :
+compilation réussie, 13 pages, 421 179 octets, sans débordement ni référence
+indéfinie signalés dans le journal.

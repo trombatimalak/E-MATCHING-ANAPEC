@@ -199,7 +199,7 @@ jobs:
         with:
           app-name: ${{ inputs.webapp_name }}
           package: ${{ runner.temp }}/azure-package/ematching-azure.zip
-          startup-command: sh deployment/startup.sh
+          startup-command: bash deployment/startup.sh
 
       - name: Run post-deployment smoke tests
         env:

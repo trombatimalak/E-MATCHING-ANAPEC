@@ -22,9 +22,9 @@ résultats locaux comme un statut GitHub Actions ou Azure.
 **Explication orale**
 
 « Mon périmètre porte sur l'industrialisation : dépendances verrouillées,
-contrôles de qualité, packaging et supervision. Le déploiement distant reste
-désactivé tant que les blocages de quota et de configuration externe ne sont
-pas levés. »
+contrôles de qualité, packaging et supervision. La Web App F1 existe désormais
+en Denmark East ; le déploiement reste désactivé jusqu'à la validation du
+commit consolidé et à l'activation explicite depuis main. »
 
 ## Diapositive 2 — Dépendance manquante : diagnostic et correction
 
@@ -57,7 +57,8 @@ Psycopg ni contourné Smart App Control sous Windows. »
 - Tests : Pytest et rapports de couverture.
 - Contrôles en aval : smoke production, SonarQube, JMeter, MLflow.
 - Packaging/déploiement conditionnés par les contrôles requis.
-- `AZURE_DEPLOY_ENABLED=false`; aucun contrôle désactivé.
+- Déploiement autorisé uniquement sur un push `main` avec
+  `AZURE_DEPLOY_ENABLED=true` ; aucun contrôle désactivé.
 
 **Illustration recommandée**
 
@@ -88,8 +89,9 @@ aux exécutions GitHub Actions. »
 **Explication orale**
 
 « Ces mesures sont celles du run local complet sur la version intégrée.
-Elles ne représentent pas une exécution CI distante. Trois tests ont été
-ignorés et un avertissement est signalé, sans masquer les échecs. »
+Elles ne représentent pas une exécution CI distante. Le run local monitoring
+a ignoré deux tests ; le run CI SonarCloud, sur un périmètre antérieur, en a
+ignoré trois. Les deux preuves sont distinguées. »
 
 ## Diapositive 5 — Monitoring : preuve Prometheus et Grafana
 
@@ -126,8 +128,8 @@ personnelles comme labels. »
 - ZIP reconstruit : **129 902 octets**, contenu contrôlé.
 - Installation isolée sous Python 3.11.13 ; `pip check` réussi.
 - Ressources runtime : **7/7** présentes.
-- Smoke tests : `/health`, `/ready`, `/docs`, prédiction (3 recommandations),
-  `/metrics` réussis.
+- Smoke tests : `/health`, `/ready`, `/docs`, `/openapi.json`, informations du
+  modèle, prédiction (3 recommandations) et `/metrics` réussis.
 - SHA-256 :
   `112599461998d231f7e70edf0b9dc3663808c132f2aa3b5af90774a93a412b4d`.
 
@@ -142,25 +144,21 @@ personnelles comme labels. »
 Le démarrage et les endpoints ont été testés localement. Cela valide le
 package, mais ne constitue pas un déploiement ni une validation Azure. »
 
-## Diapositive 7 — Résultats CI et blocages externes
+## Diapositive 7 — Résultats CI et Azure
 
 **À afficher**
 
-- Runs Actions #5 et #6 : commit antérieur `35c42ff` sur
-  `integration/cicd-quality-mlops`.
-- Quality, tests, smoke production, JMeter et MLflow ont réussi sur ces runs.
-- SonarQube non exécuté : `SONAR_HOST_URL` et `SONAR_TOKEN` absents.
-- PR #13 (head `ff7e9a5`) propose la config SonarCloud, mais le dernier YAML
-  place `branches` au mauvais niveau : les runs #7 et #8 échouent sans job.
-- Run #7 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608
-- Run #8 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050
-- Corriger et valider la PR #13 avant intégration ; les valeurs Sonar externes
-  restent nécessaires.
-- Quota App Service F1 institutionnel documenté à **zéro**.
-- Aucun run Actions disponible pour `integration/cicd-quality-mlops-monitoring`
-  ni pour son commit `a551520`.
-- Le dispatch manuel est requis ; aucun outil d'écriture GitHub n'était
-  disponible dans cette session.
+- PR #13 : commit `5bc423d`, run CI #9 réellement réussi.
+- Run : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697977385
+- Quality, tests, SonarCloud, JMeter, MLflow, smoke production et package
+  Azure : verts ; déploiement : `skipped`.
+- SonarCloud : Quality Gate `PASSED`, zéro nouvelle issue, zéro hotspot.
+- CI Linux : 174 tests réussis, 3 ignorés, couverture 82 % ; JMeter P95 5 ms,
+  0 erreur ; NDCG@5 test 0,656.
+- Web App Linux Python 3.11 sur F1 Free en Denmark East : créée et Running.
+- OIDC Azure : identité fédérée créée, rôle `Website Contributor` limité à la
+  Web App ; secrets et variables GitHub configurés sans exposer leurs valeurs.
+- Avant déploiement, `/health`, `/ready` et `/docs` retournent HTTP 503.
 
 **Illustration recommandée**
 
@@ -171,33 +169,32 @@ package, mais ne constitue pas un déploiement ni une validation Azure. »
 
 **Explication orale**
 
-« Les contrôles locaux ont réussi. Les runs distants disponibles concernent un
-commit précédent ; ils ont bloqué à la configuration Sonar avant analyse, donc
-la Quality Gate n'a pas rendu de verdict sur la branche intégrée. Le quota
-empêche de créer l'App Service. »
+« Le run #9 prouve le fonctionnement distant des barrières sur la branche
+SonarCloud. Il ne valide pas encore le commit final incluant monitoring. La Web
+App existe, mais HTTP 503 confirme qu'une ressource Running n'est pas encore
+une API déployée. »
 
 ## Diapositive 8 — Conclusion et prochaines étapes
 
 **À afficher**
 
 - Correctifs et preuves publiés sur la branche d'intégration dédiée.
-- Pas de modification de `main`, pas de force push, pas de déploiement Azure.
-- Priorités externes : configurer SonarQube et résoudre le quota Azure.
-- Configurer SonarQube et lancer le workflow sur la branche dédiée ; faire
-  examiner la PR vers la branche d'intégration et faire valider Windows par
-  l'équipe IT.
+- Pas de modification directe de `main`, pas de force push, pas encore de
+  déploiement Azure.
+- Les changements de la PR #13 sont intégrés dans la consolidation locale.
+- Lancer le pipeline final, obtenir l'autorisation de fusion vers `main`, puis
+  déployer sans contourner les gates.
 
 **Illustration recommandée**
 
-- Frise « réalisé localement → validation CI à obtenir → Azure après quota et
-  autorisation ».
+- Frise « validation locale → run SonarCloud #9 → consolidation → pipeline
+  final → Azure après autorisation ».
 - Utiliser uniquement des statuts réels ; ne pas colorer une étape distante
   comme réussie.
 
 **Explication orale**
 
-« La contribution livre une base vérifiée et reproductible avec une observabilité
-réelle en local. Les limites sont explicites : pas de Quality Gate actuelle
-pour ce commit, pas de ressource Azure et pas de résultat Windows. La suite
-dépend de la configuration et des autorisations externes, pas d'un
-contournement technique. »
+« La contribution livre une base reproductible, une observabilité locale et
+une Quality Gate distante réelle. L'infrastructure F1 et l'OIDC Azure existent.
+La contribution ne sera entièrement terminée qu'après validation du commit
+consolidé, fusion autorisée vers main et smoke tests Azure réels. »

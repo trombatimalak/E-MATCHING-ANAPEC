@@ -51,8 +51,10 @@ actuelle de l'API.
 ## Smoke tests
 
 Le script n'utilise que la bibliothèque standard Python. Il attend la
-disponibilité de `/health`, puis contrôle `/ready`, `/docs` et une prédiction
-avec un profil entièrement synthétique :
+disponibilité de `/health`, puis contrôle `/ready`, `/docs`, `/openapi.json`,
+`/api/v1/models/info`, une prédiction avec un profil entièrement synthétique et
+`/metrics`. Il vérifie aussi que les métriques n'exposent pas l'identifiant du
+profil synthétique :
 
 ```bash
 .venv/bin/python deployment/smoke_tests.py \
@@ -104,5 +106,6 @@ python deployment/smoke_tests.py --base-url http://127.0.0.1:8000
 L'API actuelle n'expose pas `GET /`. Une petite route d'accueil pourrait
 retourner le nom de l'API et des liens vers `/docs`, `/health` et `/ready`, mais
 son ajout doit être coordonné avec Malak, responsable de `api/app.py` et de
-l'instrumentation Prometheus. Cette phase ne modifie pas l'application et
-n'ajoute pas `/metrics`.
+l'instrumentation Prometheus. La supervision intégrée expose désormais
+`GET /metrics` ; le smoke test contrôle son format sans démarrer Prometheus ni
+Grafana sur Azure.

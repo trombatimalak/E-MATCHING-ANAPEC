@@ -56,11 +56,17 @@ panneaux, la cible Prometheus est restée `UP` et les requêtes synthétiques on
 fait évoluer le compteur de matching à 4. Une capture du dashboard et les
 réponses d'API sont archivées dans le dossier de preuves.
 
-La suite locale intégrée compte 179 tests réussis, 3 ignorés, 1 avertissement
+La dernière suite locale intégrée sous Python 3.11.13 compte 180 tests réussis,
+2 ignorés, 1 avertissement
 et 82 % de couverture. Le package ZIP a été construit et installé dans un
 environnement isolé Python 3.11 ; ses smoke tests et `/metrics` ont réussi et
-son SHA-256 a été vérifié. Ces résultats sont locaux : ils ne signifient ni
-qu'une exécution GitHub Actions a validé cette branche, ni qu'un déploiement
-Azure a eu lieu. Le quota App Service documenté bloque la création d'instance,
-et les variables/secrets SonarQube requis manquaient lors du dernier run CI
-documenté. Aucun déploiement Azure n'a été effectué.
+son SHA-256 a été vérifié. Ces résultats sont locaux : ils ne signifient pas
+qu'un déploiement Azure a eu lieu.
+
+Depuis cette validation, la PR SonarCloud #13 a obtenu une Quality Gate verte
+sur son run CI #9 et la Web App F1 a été créée en Denmark East. Ces preuves ne
+couvrent pas encore le commit consolidé avec monitoring. L'identité OIDC Azure
+et les paramètres GitHub sont configurés, et les changements de la PR #13 sont
+intégrés localement. Le pipeline final et le déploiement restent à valider.
+Prometheus et Grafana restent des
+composants locaux ; seul l'endpoint `/metrics` est prévu dans le backend Azure.

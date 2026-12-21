@@ -25,6 +25,17 @@ Dans un second terminal :
 - supervision Prometheus/Grafana : `docs/monitoring.md`
 - intégration continue : `docs/ci.md`
 
+## État de livraison DevOps
+
+La consolidation locale inclut CI/CD, MLflow, monitoring et les changements
+SonarCloud de la PR #13. Cette PR a obtenu une Quality Gate verte sur son commit
+`5bc423d` ; le commit consolidé doit maintenant obtenir son propre verdict. La
+Web App Linux Python 3.11 existe sur
+un plan F1 gratuit en Denmark East ; l'identité OIDC Azure est créée avec une
+portée limitée à cette Web App. Aucun backend n'est encore déployé : les
+endpoints distants répondent HTTP 503 tant que la chaîne finale n'a pas été
+validée et activée depuis `main`.
+
 ## MLOps : sélection de configuration (MLflow)
 
 ```bash
