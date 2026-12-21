@@ -150,8 +150,12 @@ package, mais ne constitue pas un déploiement ni une validation Azure. »
   `integration/cicd-quality-mlops`.
 - Quality, tests, smoke production, JMeter et MLflow ont réussi sur ces runs.
 - SonarQube non exécuté : `SONAR_HOST_URL` et `SONAR_TOKEN` absents.
-- PR #13 propose le project key et l'organisation SonarCloud, mais reste
-  ouverte sans checks et ne fournit pas les valeurs externes requises.
+- PR #13 (head `ff7e9a5`) propose la config SonarCloud, mais le dernier YAML
+  place `branches` au mauvais niveau : les runs #7 et #8 échouent sans job.
+- Run #7 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608
+- Run #8 : https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050
+- Corriger et valider la PR #13 avant intégration ; les valeurs Sonar externes
+  restent nécessaires.
 - Quota App Service F1 institutionnel documenté à **zéro**.
 - Aucun run Actions disponible pour `integration/cicd-quality-mlops-monitoring`
   ni pour son commit `a551520`.

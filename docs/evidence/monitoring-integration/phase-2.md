@@ -227,10 +227,9 @@ Grafana.
 
 ### GitHub Actions et consolidation
 
-Le code applicatif revalidé était à `a551520`. Après publication de ces preuves,
-la tête distante de `integration/cicd-quality-mlops-monitoring` est
-`c13c660` (commits documentaires `13058e8` et `c13c660`) ; aucun run Actions
-n'existe pour ces commits ni pour cette branche. Les runs #5 et
+Le code applicatif revalidé était à `a551520`. Aucun run Actions n'existe pour
+la branche dédiée ; les commits publiés ensuite ne changent que la
+documentation et les preuves. Les runs #5 et
 #6 disponibles portaient sur l'ancien head `35c42ff` de
 `integration/cicd-quality-mlops`. Ils ont réussi pour Quality, Tests,
 Production smoke, JMeter et MLflow ; SonarQube a échoué à la validation de
@@ -244,13 +243,20 @@ aucun nouveau run n'a été déclenché. Détails :
 
 Les variables externes `SONAR_HOST_URL` et `SONAR_TOKEN` manquaient dans ces
 runs ; aucune Quality Gate n'est donc revendiquée pour la version intégrée.
-La PR #13 d'Imane, `feature/sonarcloud-ci` (`a65ba90`) vers
-`integration/cicd-quality-mlops`, est ouverte avec un statut de vérification
-`pending` et zéro check reçu au moment de la consultation. Son diff ne modifie
-que `sonar.projectKey` et `sonar.organization` dans
-`sonar-project.properties`. Elle ne fournit ni `SONAR_HOST_URL` ni le secret
-`SONAR_TOKEN` (la première est une variable de dépôt, le second un secret) et
-n'est pas incluse dans le commit testé ou dans la branche dédiée.
+La PR #13 d'Imane, `feature/sonarcloud-ci` (`ff7e9a5`) vers
+`integration/cicd-quality-mlops`, est ouverte et non fusionnée. Elle modifie
+`sonar-project.properties` et `.github/workflows/ci.yml`. Le nouveau workflow
+est mal formé : son premier commit d'intégration CI (`60b7e9c`) imbriquait
+`pull_request` sous `push`. Le dernier commit (`ff7e9a5`) déplace `branches` hors de
+`pull_request` : l'analyse PyYAML retourne `pull_request: null` et un événement
+`branches` au niveau supérieur, qui n'est pas un déclencheur valide. Les runs
+Actions #7 et #8 se sont terminés en échec avec zéro job ; aucun check n'est
+enregistré pour la PR. Preuves : `final-pr13-workflow-audit.txt`,
+https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608 et
+https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050.
+La PR ajoute aussi `sonar.projectKey` et `sonar.organization`, mais ne fournit
+pas `SONAR_HOST_URL` (variable du dépôt) ni `SONAR_TOKEN` (secret). Elle n'est
+pas incluse dans le commit testé ou dans la branche dédiée.
 La PR #11 pointe toujours de `integration/cicd-quality-mlops` à `main`, et la
 PR #12 pointe de `feature/monitoring` à `main`. La voie prudente est une PR de
 `integration/cicd-quality-mlops-monitoring` vers
@@ -259,9 +265,9 @@ PR #11. Cette étape intermédiaire n'a pas été créée ici, les outils GitHub
 disponibles ne fournissant pas l'action de création de PR. Les branches
 `feature/db-schema` et `feature/frontend-react-vite` et leurs PR restent
 distinctes ; aucun changement n'a été fait sur `main` ou `feature/monitoring`.
-Pour ne pas perdre la configuration Sonar proposée par la PR #13, la faire
-examiner et intégrer à la branche qualité avant de créer cette PR intermédiaire,
-ou résoudre proprement son éventuel conflit lors de la revue.
+Pour ne pas perdre les changements de la PR #13, corriger le schéma d'indentation
+et valider les jobs réels avant intégration à la branche qualité ; ouvrir
+ensuite la PR intermédiaire de monitoring contre cette base mise à jour.
 
 Le quota App Service F1 institutionnel documenté à zéro bloque toujours la
 création de l'instance Azure. Aucun déploiement distant n'a été tenté. Les

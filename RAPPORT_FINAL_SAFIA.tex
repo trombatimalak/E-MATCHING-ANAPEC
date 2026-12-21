@@ -181,19 +181,28 @@ n'ont donc pas été exécutées ; la préparation du déploiement a été ignor
 Les exécutions sont consultables : \href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50678945591}{run \#5}
 et \href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50679111683}{run \#6}.
 
-Aucun run Actions n'est disponible pour les commits \texttt{a551520},
-\texttt{13058e8} ou \texttt{c13c660} de la branche dédiée. Les deux derniers
-sont documentaires ; ils ne changent pas le code testé. Le workflow expose un
-déclenchement manuel, mais ses déclencheurs automatiques ne comprennent pas
-cette branche. Les résultats locaux ci-dessus ne sont donc pas présentés
-comme des validations GitHub Actions.
+Aucun run Actions n'est disponible pour la branche dédiée ; le code applicatif
+revalidé est \texttt{a551520} et les commits publiés ensuite ne changent que la
+documentation et les preuves. Le workflow expose un déclenchement manuel, mais
+ses déclencheurs automatiques ne comprennent pas cette branche. Les résultats
+locaux ci-dessus ne sont donc pas présentés comme des validations GitHub
+Actions.
 
 La PR \#13 d'Imane vers la branche qualité est ouverte, avec un statut de
-vérification \texttt{pending}. Elle ne modifie que les paramètres
-d'identification du projet SonarCloud. Elle n'est ni fusionnée ni incluse dans la
-branche testée et ne fournit pas le secret \texttt{SONAR\_TOKEN} ou la variable
-\texttt{SONAR\_HOST\_URL}. La config proposée doit être revue avant la PR de
-consolidation du monitoring pour éviter de perdre ce changement.
+vérification \texttt{pending}; son head actuel est \texttt{ff7e9a5}. Elle modifie
+\path{sonar-project.properties} et \path{.github/workflows/ci.yml}. Le
+premier ajout (`60b7e9c`) imbriquait \texttt{pull\_request} sous
+\texttt{push}; le dernier (`ff7e9a5`) place \texttt{branches} au niveau
+supérieur. L'analyse YAML trouve \texttt{pull\_request: null} et un événement
+\texttt{branches} invalide. Les runs Actions
+\href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697164608}{\#7}
+et
+\href{https://github.com/trombatimalak/E-MATCHING-ANAPEC/actions/runs/50697393050}{\#8}
+ont échoué sans démarrer de job. La PR n'est ni fusionnée ni incluse dans la
+branche testée ; elle ne fournit pas la variable
+\texttt{SONAR\_HOST\_URL} ou le secret \texttt{SONAR\_TOKEN}. Corriger et
+valider cette PR avant son intégration à la branche qualité, puis consolider
+le monitoring sur cette base.
 
 \chapter{Intégration et preuves Prometheus/Grafana}
 
@@ -318,8 +327,9 @@ aucune modification de l'archive.
         et du jeton Sonar requis. Les variables attendues sont
         \texttt{SONAR\_HOST\_URL} et \texttt{SONAR\_TOKEN} ; les configurer puis
         relancer le workflow pour obtenir une analyse et un verdict Quality
-        Gate. La PR \#13 propose une clé de projet et une organisation SonarCloud,
-        mais reste ouverte sans checks et ne remplace pas ces paramètres.
+        Gate. Les runs \#7 et \#8 de la PR \#13 ont échoué sans job ;
+        l'analyse YAML confirme la structure invalide de ses déclencheurs.
+        Corriger et valider avant merge.
   \item \textbf{Windows :} Smart App Control n'a pas été désactivé. L'équipe
         IT doit valider Psycopg dans un environnement Windows autorisé.
   \item \textbf{Déploiement :} \texttt{AZURE\_DEPLOY\_ENABLED=false} reste la
