@@ -5,14 +5,17 @@ on:
     branches:
       - main
       - feature/cicd-azure
+
   pull_request:
-  branches:
-    - main
-    - integration/cicd-quality-mlops
+    branches:
+      - main
+      - integration/cicd-quality-mlops
+
   workflow_dispatch:
 
 permissions:
   contents: read
+
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
